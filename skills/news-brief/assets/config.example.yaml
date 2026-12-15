@@ -1,0 +1,72 @@
+# news-brief: working config. Copy to $NEWS_DIGEST_HOME/config.yaml and edit to taste.
+# Missing key → the default below. Unknown key → warning on stderr, not an error.
+
+version: 1                # schema version; change only together with the skill
+language: en              # digest language (uk | en | pl | ...)
+
+cap: 15                   # maximum items in the digest (all sections combined)
+freshness_hours: 12       # input older than this is not archived and not marked read
+security_ceiling: 3       # hard ceiling on security clusters; cuts both 🔴 and refill
+
+sections:                 # section names and order; the first section gets the laws_empty_streak rule
+  - "Laws & Government"
+  - "Politics"
+  - "Technology & AI"
+  - "Tech & Jobs"
+  - "World"
+
+sources:
+  # blogwatcher — prep.py scans and reads SQLite; none — the agent collects articles itself
+  # (direct RSS/Atom feed URLs — the rss-feeds skill, modes topic/urls: there is no key for a
+  # feed list in this schema)
+  adapter: blogwatcher    # blogwatcher | none
+  bw_bin: ""              # empty = blogwatcher-cli from PATH; explicit path = override
+  bw_db: ~/.blogwatcher-cli/blogwatcher-cli.db
+
+quotas:                   # candidate quotas (not section slots)
+  fx:
+    pattern: ["rate", "euro", "dollar", "tariff", "tax", "salary", "uah"]
+    min_slots: 1
+    max_slots: 2
+  security:
+    pattern: ["shelling", "strike", "security", "war", "energ"]
+    min_slots: 1
+    max_slots: 3          # keep = security_ceiling
+  arbiter: fx_over_security   # the only supported value
+  # niche:                # OPTIONAL third quota, 🟡+ tier (the only user of that tier)
+  #   pattern: ["release", "launch", "major"]
+  #   min_slots: 0        # 0 = no guaranteed slot
+  #   max_slots: 1        # 1 issue → 1 item
+  #   seen_key: seen_issue_ids   # key in state.json so the same issue is not published twice
+
+delivery:
+  target: local           # local | origin | bot-chat | telegram:<id>
+
+# Every user-visible string. Read by the AGENT, not by the scripts.
+# language only selects the bundle: uk / en. Any other language → write your own strings here.
+labels:
+  no_items: "none"
+  fact: "Fact:"
+  so_what: "So what?"
+  source: "Source"
+  unverified: "⚠️ unverified"
+  sections:
+    out_of_profile: "🧪 Out of profile"
+    recheck: "🔁 Re-check"
+    proposals: "📌 Profile suggestions"
+  footer:
+    formula: "picked {X} of {K} clusters (of {Y} articles; relevant clusters {Z}; dropped {Z_minus_X})"
+    cap_all_red: "FX/security quota conceded: cap is all 🔴"
+    fx_took_last_slot: "security quota conceded: FX took the last slot"
+    quota_cluster_cut: "FX/security quota conceded: quota 🔴 cluster was cut ({reason})"
+    ceiling_reason: "security ceiling ≤{security_ceiling}"   # what goes into {reason}
+
+# Reader feeds derived from the topics in interests.md.
+# auto_sync: prep.py adds missing feeds itself when interests.md or this block changes.
+
+feeds:
+  auto_sync: true
+  feeds:
+    - {name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", topic: "world"}
+    - {name: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/index", topic: "technology"}
+    - {name: "Hacker News", url: "https://news.ycombinator.com/rss", topic: "tech/ai"}
