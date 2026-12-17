@@ -14,7 +14,8 @@ those URLs, or the live unread counter does not equal the input's `unread_count`
 is written and read-all is deliberately skipped with a reason line (this guards against
 “marking the whole queue read by shipping an empty digest”).
 Exit 0 — archive written (read-all done or deliberately skipped); 1 — no `bw`/read-all failed;
-2 — no input/empty text/data directory unavailable (no archive).
+2 — no input/empty text/data directory unavailable (no archive); 3 — the input is stale
+(no archive, read-all not run).
 """
 from __future__ import annotations
 

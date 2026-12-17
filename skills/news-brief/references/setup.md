@@ -135,7 +135,7 @@ python3 scripts/prep.py
 # news-prep: → ~/.hermes/news-digest/cache/input_YYYY-MM-DD.json
 ```
 
-Without `config.yaml`, `prep.py` does not work: exit 2, "init required", no DB read, no `scan`.
+Without `config.yaml`, `prep.py` does not work: exit 2, "init needed", no DB read, no `scan`.
 Exception for tests — explicit `--force-defaults`.
 
 ## 5. config.yaml — every key in full
@@ -222,7 +222,7 @@ defaults, `sections` and `quotas` included); unknown key → warning on stderr a
 (only `fx_over_security` — any other value would mean quietly working against the config) and
 `quotas.security.max_slots` (must equal `security_ceiling`: it is one limit, and two different
 numbers make the behaviour undefined), and for every
-violated key it writes the line `prep: invalid config — "<key>": …`
+violated key it writes the line `prep: invalid config — <key>: …`
 and exits with code **2**, reading neither the DB nor `scan`. The reason: `cap: 0` used to be accepted silently,
 the digest came out empty, was archived — and `read-all` marked the whole queue read. A config check without
 such an error does not exist: `--print-config` also fails with code 2 when the config is invalid.
@@ -270,11 +270,12 @@ python3 scripts/news_sim_check.py --report /tmp/sim.md   # plus a markdown repor
 ```
 
 Exit codes of `prep.py`: `0` — ok; `1` — DB/input not read; `2` — bad directory/usage,
-no `config.yaml` (init required) or **invalid config** (a `prep: invalid config — "<key>": …` line
+no `config.yaml` (init needed) or **invalid config** (a `prep: invalid config — <key>: …` line
 per broken key). In every exit-2 case the state is unchanged.
 `finish.py`: `0` — archive written, and either `read-all` ran or it was **deliberately skipped**
 (`read-all skipped: <reason>` on stderr); `1` — no `bw` or `read-all` failed (the archive is already
-there); `2` — no input, empty text, directory unavailable (no archive).
+there); `2` — no input, empty text, directory unavailable (no archive); `3` — the input is stale
+(older than `freshness_hours`: no archive, read-all not run).
 
 The guard in `finish.py` (protection against "marking the whole queue read without publishing anything"):
 `read-all` does not run when the adapter is not `blogwatcher`, when `cache/input_<date>.json` is missing or
@@ -384,12 +385,12 @@ The scripts read `language`/`labels` but never render digest text; their own std
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `prep: ... missing — init required` (exit 2) | no `config.yaml` | init (§4) or `cp "$SKILL_DIR/assets/config.example.yaml" "$NEWS_DIGEST_HOME/config.yaml"` |
+| `prep: ... missing — init needed` (exit 2) | no `config.yaml` | init (§4) or `cp "$SKILL_DIR/assets/config.example.yaml" "$NEWS_DIGEST_HOME/config.yaml"` |
 | `config.yaml` is there, but numbers/sections look "default" | no PyYAML | `python3 -m pip install pyyaml` |
 | `PyYAML not installed — config ignored` | no `yaml` | `python3 -m pip install pyyaml` (or live on the defaults) |
 | `warning — unknown config key` | a typo in a key | compare with the §5 table |
-| `invalid config — "cap": integer ≥ 1` (exit 2) | zero, a fractional value, a string or `cap ≤ 0` | set an integer ≥ 1 (§5); `security_ceiling` cannot be greater than `cap` |
-| `invalid config — "sources.adapter": blogwatcher or none` (exit 2) | `rss` or a typo in the adapter | `blogwatcher` or `none`; direct feed URLs — the `rss-feeds` skill, modes `topic`/`urls` |
+| `invalid config — cap: an integer ≥ 1` (exit 2) | zero, a fractional value, a string or `cap ≤ 0` | set an integer ≥ 1 (§5); `security_ceiling` cannot be greater than `cap` |
+| `invalid config — sources.adapter: blogwatcher or none` (exit 2) | `rss` or a typo in the adapter | `blogwatcher` or `none`; direct feed URLs — the `rss-feeds` skill, modes `topic`/`urls` |
 | `read-all skipped: adapter ... — not blogwatcher` | adapter `none`, the reader's queue is not the run's source | normal: archive written, queue untouched |
 | `read-all skipped: N in the queue, M in the input` | articles arrived after `prep.py` | also normal: the next run picks them up; re-run `prep.py` and the digest if needed |
 | `ERROR reading the blogwatcher DB` | wrong `sources.bw_db`, or the reader never ran `scan` | `blogwatcher-cli scan`, check the path |
