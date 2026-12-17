@@ -1,9 +1,7 @@
 """news-brief simulation harness (READ-ONLY: no state writes).
 
-Implements the slot budget of this skill's SKILL.md:
-  Slot Budget  slot budget, fill order, cap guard, security ceiling <=3, FX>security arbiter
-  Slot Budget (refill)     refill after red cuts (cut reds never return)
-  Output Format (footer) footer formula + 3 verbatim concession lines
+Simulates the slot-budget rules of this skill's SKILL.md: fill order, cap guard,
+security ceiling, FX>security arbiter, refill, footer formula.
 Asserts the footer invariant X <= Z <= K <= Y and the no-return rule.
 """
 import json, os, sys
@@ -36,7 +34,7 @@ I = {}
 I["energy"] = build(165, "Combined Russian strike on energy: Dnipro, Cherkasy, Odesa region without power",
     "Repeat strikes on energy facilities left parts of Dnipro, Kamianske, Cherkasy and Odesa region "
     "without electricity; emergency blackouts were applied.",
-    "Power and water drop on schedule, without warning: plan charge, generator and 2–3 days of water.",
+    "Power and water drop on schedule after the strikes: plan charge, generator and 2–3 days of water.",
     "Politics", "red", sec=True)
 I["kerch"] = build(86, "Ukraine struck the Kerch Bridge",
     "Defence forces confirmed a strike on the Kerch Bridge; the occupiers set up an operational HQ.",

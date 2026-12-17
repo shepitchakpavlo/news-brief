@@ -40,10 +40,13 @@ go install github.com/JulienTant/blogwatcher-cli/cmd/blogwatcher-cli@latest
 curl -sL https://github.com/JulienTant/blogwatcher-cli/releases/latest/download/blogwatcher-cli_darwin_arm64.tar.gz \
   | tar xz -C ~/.local/bin blogwatcher-cli
 
-# Docker
+# Docker (pinned tag + digest — never the mutable `latest`)
 docker run --rm -v blogwatcher-cli:/data -e BLOGWATCHER_DB=/data/blogwatcher-cli.db \
-  ghcr.io/julientant/blogwatcher-cli scan
+  ghcr.io/julientant/blogwatcher-cli:0.2.1@sha256:e7a5d0cb2dcb94602ea89623236331219755bc4ff97ea4d3a9a7ae8a2ca7d36e scan
 ```
+
+Pin a specific tag and digest for the image; never run the floating `latest` tag — verify with
+`docker buildx imagetools inspect ghcr.io/julientant/blogwatcher-cli:<tag>`.
 
 Next, fill the feeds and point the config at the paths:
 
@@ -275,9 +278,10 @@ there); `2` — no input, empty text, directory unavailable (no archive).
 
 The guard in `finish.py` (protection against "marking the whole queue read without publishing anything"):
 `read-all` does not run when the adapter is not `blogwatcher`, when `cache/input_<date>.json` is missing or
-carries no `unread_count`, when the archive contains no `- ` item at all, or when a live
-`SELECT COUNT(*) ... is_read=0` does not equal the input's `unread_count`. It is the same case in which the
-manual scope-guard in SKILL.md would say `--no-read-all`; now it cannot be forgotten.
+carries no `unread_count`, when the archive contains no `- ` item at all, when the input has no article URLs
+or the archive cites none of those URLs, or when a live `SELECT COUNT(*) ... is_read=0` does not equal the
+input's `unread_count`. It is the same case in which the manual scope-guard in SKILL.md would say
+`--no-read-all`; now it cannot be forgotten.
 
 ## 7. Scheduler
 
@@ -390,7 +394,8 @@ The scripts read `language`/`labels` but never render digest text; their own std
 | `read-all skipped: N in the queue, M in the input` | articles arrived after `prep.py` | also normal: the next run picks them up; re-run `prep.py` and the digest if needed |
 | `ERROR reading the blogwatcher DB` | wrong `sources.bw_db`, or the reader never ran `scan` | `blogwatcher-cli scan`, check the path |
 | `scan: skipped (nothing ...)` | wrong `sources.bw_bin` | `command -v blogwatcher-cli`, write the path in |
-| `finish: bw not found — read-all skipped` | `sources.bw_bin` does not exist | fix the path or use `--no-read-all` |
+| `finish: bw not found or not executable ... — read-all skipped` | `sources.bw_bin` does not exist or is not executable | fix the path or use `--no-read-all` |
+| `read-all skipped: ... cites none of the input's article URLs` | the archive is not this run's brief | archive the real digest, or pass `--no-read-all` |
 | digest empty / few items | no unread items | check `unread_count` in `cache/input_*.json` |
 | items are stale | `generated_at` older than `freshness_hours` | re-run `prep.py` |
 

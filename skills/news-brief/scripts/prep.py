@@ -265,13 +265,30 @@ def legacy_note() -> str:
             f"take the template (references/setup.md §4, §8)")
 
 
+def _executable(p) -> bool:
+    """True only for an existing regular executable file."""
+    try:
+        return p is not None and p.is_file() and os.access(p, os.X_OK)
+    except OSError:
+        return False
+
+
 def resolve_bw(raw: str):
-    """sources.bw_bin — an explicit override path; empty → `blogwatcher-cli` on PATH."""
+    """sources.bw_bin — an explicit override path; empty → `blogwatcher-cli` on PATH.
+
+    A bare name is resolved with shutil.which; the result must be an existing regular
+    executable file, otherwise None (callers refuse instead of running it).
+    """
     raw = (raw or "").strip()
     if raw:
-        return Path(raw).expanduser()
-    found = shutil.which("blogwatcher-cli")
-    return Path(found) if found else None
+        cand = Path(raw).expanduser()
+        if os.sep not in raw and (os.altsep is None or os.altsep not in raw):
+            found = shutil.which(raw)
+            cand = Path(found) if found else None
+    else:
+        found = shutil.which("blogwatcher-cli")
+        cand = Path(found) if found else None
+    return cand if _executable(cand) else None
 
 
 def read_text(p: Path, legacy: str = "") -> str:
@@ -337,6 +354,12 @@ def main() -> int:
     # resolve the reader only when it really is the source: with adapter none the path is not needed
     # and must not leak into the payload/output
     bw = resolve_bw(str(src.get("bw_bin") or "")) if adapter == "blogwatcher" else None
+    if adapter == "blogwatcher" and bw is None:
+        raw_bw = str(src.get("bw_bin") or "").strip()
+        print(f"prep: reader binary {raw_bw or 'blogwatcher-cli'} is not an existing executable "
+              f"file — set sources.bw_bin to one or install blogwatcher-cli; "
+              f"nothing read, state unchanged", file=sys.stderr)
+        return 2
     cfg["sources"]["bw_bin"] = str(bw) if bw else ""
     # legacy files are read only for the default directory: another NEWS_DIGEST_HOME is isolated
     legacy = home.expanduser().resolve() == Path(DEFAULT_HOME).expanduser().resolve()
@@ -389,7 +412,7 @@ def main() -> int:
         scan_note = ("scan: skipped (sources.adapter is not set explicitly — add it to "
                      "config.yaml to allow scan)")
     elif adapter == "blogwatcher" and not args.no_scan:
-        if bw and bw.exists():
+        if bw:                       # already validated as an existing executable file
             try:
                 r = subprocess.run([str(bw), "--db", str(db), "scan"],
                                    capture_output=True, text=True, timeout=300)

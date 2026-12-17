@@ -2,6 +2,16 @@
 
 A Hermes Agent skill for a **personal news brief**: it clusters raw articles by event, ranks them by real impact on the reader, keeps a strict slot budget with candidate quotas, and formats a short scannable digest.
 
+**Queue disclosure**: after a `digest` is delivered, `scripts/finish.py` archives the brief and, by default, marks the reader queue read (`bw read-all --yes`) — the whole queue, not only the briefed items. Archive without marking anything read with `--no-read-all`. The guard in `finish.py` skips `read-all` unless the adapter is `blogwatcher`, the input is fresh and carries a matching `unread_count` and article URLs, and the archive cites at least one of those URLs.
+
+## Permissions and side effects
+
+- **Env vars read**: `NEWS_DIGEST_HOME`, `NEWS_DIGEST_INPUT` only.
+- **Files read/written**: only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`), plus the blogwatcher SQLite DB (read-only open).
+- **Subprocess**: the configured reader binary (`sources.bw_bin`, default `blogwatcher-cli`) via an argv list, no shell, validated as an executable file first.
+- **Declared tool scope**: `allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"` in `SKILL.md`.
+- Nothing runs on a schedule unless the user creates the scheduler job themselves; the data files are written only on the user's explicit init request in their own data directory.
+
 ## What it does
 
 - **Clusters by event, not by headline** — same entity + same number/date + same verb = one cluster, across languages.

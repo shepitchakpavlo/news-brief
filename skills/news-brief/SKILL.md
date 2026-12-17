@@ -1,9 +1,10 @@
 ---
 name: news-brief
-description: 'Use when reading, filtering, or tuning news briefs.'
-version: 3.2.0
+description: 'Use for news briefs: read, filter, tune; marks queue read.'
+version: 3.3.0
 author: Hermes
 license: MIT
+allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"
 platforms: [linux, macos, windows]
 metadata:
   hermes:
@@ -14,6 +15,33 @@ metadata:
 # News Brief
 
 Read, cluster, verify, and format a news brief from tracked feeds, direct RSS/Atom URLs, web search, or user-supplied links. **No personal data lives in this skill**: the profile, the rules, the numbers and the paths come from the user's data directory, resolved below.
+
+**Disclosure — queue effect**: after a `digest` is delivered, `scripts/finish.py` archives it and (by default) runs the reader's `read-all --yes`, marking the entire reader queue read — not only the briefed items. Pass `--no-read-all` to archive without marking anything read; the guard in `finish.py` skips `read-all` in every other mode or when the queue changed since input.
+
+## Bundled files
+
+The skill ships exactly these files and **nothing else is loaded or executed** — no other file, remote URL or generated code is part of the skill:
+
+- `SKILL.md` — this file: modes, pipeline, slot budget, output format.
+- `assets/config.example.yaml` — config template (defaults, `en` label bundle).
+- `assets/interests.example.md` — reader profile template (`<…>` placeholders).
+- `assets/feedback.example.md` — `+` / `-` / `~` feedback template.
+- `references/setup.md` — install, config keys, scheduler wiring, `uk` label bundle.
+- `scripts/prep.py` — reads the reader DB / builds `cache/input_<date>.json`, syncs feeds.
+- `scripts/finish.py` — archives the digest, guarded `read-all`.
+- `scripts/feeds.py` — adds missing feeds from config (`list`/`sync`/`selftest`).
+- `scripts/news_sim_lib.py` — synthetic article set for the arithmetic self-check.
+- `scripts/news_sim_check.py` — replays the slot-budget scenarios (read-only check).
+
+## Permissions and side effects
+
+User-authorised, scoped to the data directory the user's own init/install created:
+
+- **Environment**: reads `NEWS_DIGEST_HOME` and `NEWS_DIGEST_INPUT` only.
+- **Files**: reads/writes only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`), plus the reader SQLite DB at `sources.bw_db` (read-only open; its path default `~/.blogwatcher-cli/blogwatcher-cli.db`).
+- **Process**: invokes the configured feed-reader binary (`sources.bw_bin`, default `blogwatcher-cli`) as an argv list — no shell; the binary is validated as an existing executable file first.
+- **Network**: only through the agent's own `web_search` / `web_extract` tools, and only for URLs the run needs.
+- **Nothing else**: no other files, no remote code, no background daemon. Files in `$NEWS_DIGEST_HOME` are created only on the user's explicit request during init inside the user's own data directory; **nothing runs on a schedule unless the user creates the scheduler job themselves**. See `references/setup.md`.
 
 Data directory: `$NEWS_DIGEST_HOME`, default `~/.hermes/news-digest` (the directory name predates the `news-brief` rename and is kept for compatibility). Nothing in this file may hardcode another location.
 
@@ -34,10 +62,10 @@ Run this check FIRST, before any mode: does `$NEWS_DIGEST_HOME/config.yaml` exis
 **No config → mode `init`.** `scripts/prep.py` enforces this too: without `$NEWS_DIGEST_HOME/config.yaml` it exits 2, reads no DB, runs no `scan`. In init:
 1. Do NOT run selection, do NOT read feeds, do NOT touch `bw`.
 2. Ask everything in **one block** (never question by question): language; how many items (`cap`, default 15); **which sections, in which order** (these become `sections` — rename the example's five to the user's language/topics); which topics matter; which to exclude; **who the reader is** (role, country, work format, which decisions they need — fills the reader-profile block in `interests.md`); **article source: `blogwatcher` (installed? path to its binary), or `none`** — a user without a reader must pick `none`, never be left on `blogwatcher`; direct RSS/Atom feed URLs are not a source adapter: they are read in `topic`/`urls` through the `rss-feeds` skill; where to deliver.
-3. Write three files into `$NEWS_DIGEST_HOME` using `$SKILL_DIR/assets/config.example.yaml`, `$SKILL_DIR/assets/interests.example.md`, `$SKILL_DIR/assets/feedback.example.md` as templates filled from the answers: `config.yaml`, `interests.md`, `feedback.md`. Every placeholder in `interests.example.md` (`<…>`) must be replaced — no template persona ships. **If the legacy profile exists** (`~/.hermes/news-interests.md`, `~/.hermes/news-feedback.md`) and `$NEWS_DIGEST_HOME` is the default, import it (`cp`, `references/setup.md §8`) instead of the template — never leave the real profile shadowed by a template persona; `prep.py` prints a reminder naming the legacy files.
+3. On the user's explicit request, write three files into the user's own `$NEWS_DIGEST_HOME` using `$SKILL_DIR/assets/config.example.yaml`, `$SKILL_DIR/assets/interests.example.md`, `$SKILL_DIR/assets/feedback.example.md` as templates filled from the answers: `config.yaml`, `interests.md`, `feedback.md`. Every placeholder in `interests.example.md` (`<…>`) must be replaced — no template persona ships. **If the legacy profile exists** (`~/.hermes/news-interests.md`, `~/.hermes/news-feedback.md`) and `$NEWS_DIGEST_HOME` is the default, import it (`cp`, `references/setup.md §8`) instead of the template — never leave the real profile shadowed by a template persona; `prep.py` prints a reminder naming the legacy files.
 4. Show a short summary of what was created and offer the first run: `python3 $SKILL_DIR/scripts/prep.py` (then the pipeline below).
 
-Re-init only on an explicit "re-initialise" request — never silently overwrite an existing config. Details, keys and scheduler wiring: `references/setup.md`.
+These files are plain files in the user's data directory, written only when the user asks for init; no session memory or external state is touched. Re-init only on an explicit "re-initialise" request — never silently overwrite an existing config. Nothing is scheduled by the skill: a scheduler job exists only if the user creates it themselves (details, keys and optional scheduler wiring: `references/setup.md`).
 
 ## Config Resolution
 
@@ -182,7 +210,7 @@ python3 $SKILL_DIR/scripts/finish.py --file <session scratch>/news_digest.md --n
 sqlite3 -readonly "$(python3 $SKILL_DIR/scripts/prep.py --print-config | python3 -c 'import json,sys;print(json.load(sys.stdin)["sources"]["bw_db"])')" \
   "SELECT COUNT(*) FROM articles WHERE is_read=0;"
 ```
-If they differ, articles arrived after the input was built and `read-all` would silently swallow them — archive with `--no-read-all` and let the next run pick them up. **`finish.py` enforces this itself**: it skips `read-all` (archive still written, exit 0, one reason line on stderr) when the adapter is not `blogwatcher`, when `cache/input_<date>.json` is missing or has no `unread_count`, when the brief has no `- ` items, or when the live unread count differs from `input.unread_count`. The manual check below is for deciding BEFORE delivery; the script does not take your word for it. Never mark read before delivery: if the run fails mid-way, unread items would be lost. Skip `read-all` in `topic` and `urls` modes. With `sources.adapter: none` there is no read state to mutate, so a `digest` run there also skips `read-all` and **omits the footer** (the footer counts clusters from a reader input; with none there is no Y to report).
+If they differ, articles arrived after the input was built and `read-all` would silently swallow them — archive with `--no-read-all` and let the next run pick them up. **`finish.py` enforces this itself**: it skips `read-all` (archive still written, exit 0, one reason line on stderr) when the adapter is not `blogwatcher`, when `cache/input_<date>.json` is missing or has no `unread_count`, when the brief has no `- ` items, when the input carries no article URLs or the brief cites none of the input's article URLs (so an unrelated brief cannot clear the queue), or when the live unread count differs from `input.unread_count`. The manual check below is for deciding BEFORE delivery; the script does not take your word for it. Never mark read before delivery: if the run fails mid-way, unread items would be lost. Skip `read-all` in `topic` and `urls` modes. With `sources.adapter: none` there is no read state to mutate, so a `digest` run there also skips `read-all` and **omits the footer** (the footer counts clusters from a reader input; with none there is no Y to report).
 
 **Path mismatch pitfall**: in a setup where the reader writes `input_<date>.json` to `~/.hermes/cache/news-digest/` while `finish.py` looks under `$NEWS_DIGEST_HOME/cache/`, finish silently skips `read-all` (archive still written). Fix: `cp ~/.hermes/cache/news-digest/input_<date>.json ~/.hermes/news-digest/cache/` after the live-unread check, then re-run `finish.py`.
 
@@ -200,7 +228,7 @@ In the same step (after delivery + read-all, never before) write the cross-run s
 
 - **Feedback (`+` / `-` / `~`)**: update `$NEWS_DIGEST_HOME/feedback.md` (it overrides `interests.md`). Numbers are not read from it — `cap` and ceilings live in `config.yaml`.
 - **Numbers / language / sections**: edit `$NEWS_DIGEST_HOME/config.yaml`, never this file.
-- **Scheduler**: the job's prompt REPLACES wholesale on update — always pass the complete prompt text, and omit fields you do not mean to change. Persist durable rules in BOTH the job prompt and `feedback.md`, then verify by reading the job definition back.
+- **Scheduler**: the job's prompt REPLACES wholesale on update — always pass the complete prompt text, and omit fields you do not mean to change. Keep durable rules in BOTH the job prompt and `feedback.md`, then verify by reading the job definition back.
 - **Recover past runs**: an injected "previous run's output" may be truncated. Read the full delivery from the scheduler's output directory (`<timestamp>.md`, the response section; failed runs end with an error section).
 - **Same-day repeat runs**: the reader only shows articles arriving after the last `read-all`. Present as a top-up, or merge with the earlier `<timestamp>.md` when a combined view is requested.
 

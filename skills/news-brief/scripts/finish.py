@@ -9,9 +9,10 @@ Archives the finished markdown digest and marks the articles read in ONE call.
 
 Actions: copy to $NEWS_DIGEST_HOME/cache/YYYY-MM-DD.md → `bw read-all --yes`.
 Guard before read-all: if the adapter is not blogwatcher, there is no `cache/input_<date>.json`
-input, the archive has no items, or the live unread counter does not equal the input's
-`unread_count` — the archive is written and read-all is deliberately skipped with a reason
-line (this guards against “marking the whole queue read by shipping an empty digest”).
+input, the archive has no items, the input carries no article URLs, the archive cites none of
+those URLs, or the live unread counter does not equal the input's `unread_count` — the archive
+is written and read-all is deliberately skipped with a reason line (this guards against
+“marking the whole queue read by shipping an empty digest”).
 Exit 0 — archive written (read-all done or deliberately skipped); 1 — no `bw`/read-all failed;
 2 — no input/empty text/data directory unavailable (no archive).
 """
@@ -92,12 +93,24 @@ def sources(home: Path):
 
 
 def bw_path(src: dict):
-    """`sources.bw_bin`; empty → `blogwatcher-cli` on PATH; None — not found."""
+    """`sources.bw_bin`; empty → `blogwatcher-cli` on PATH; None unless an executable file."""
     raw = str(src.get("bw_bin") or "").strip()
     if raw:
-        return Path(raw).expanduser()
-    found = shutil.which("blogwatcher-cli")
-    return Path(found) if found else None
+        cand = Path(raw).expanduser()
+        if os.sep not in raw and (os.altsep is None or os.altsep not in raw):
+            found = shutil.which(raw)
+            cand = Path(found) if found else None
+    else:
+        found = shutil.which("blogwatcher-cli")
+        cand = Path(found) if found else None
+    if cand is None:
+        return None
+    try:
+        if not cand.is_file() or not os.access(cand, os.X_OK):
+            return None
+    except OSError:
+        return None
+    return cand
 
 
 def read_all_guard(home: Path, day: str, text: str, src: dict):
@@ -119,6 +132,17 @@ def read_all_guard(home: Path, day: str, text: str, src: dict):
         return f"input {inp.name} has no unread_count"
     if not any(l.lstrip().startswith(("- ", "* ")) for l in text.splitlines()):
         return "the archive has no items — nothing to mark read"
+    # Content check — the archive must cite at least one article from THIS input.
+    # A bullet list alone is too weak: any unrelated brief would otherwise clear the
+    # whole queue. Collect the input's article URLs and require at least one to appear
+    # in the archived text (markdown link `](http...` or a bare URL both contain it).
+    urls = {str(a.get("url") or "").strip() for a in (data.get("articles") or [])
+            if isinstance(a, dict)} - {""}
+    if not urls:
+        return "input has no article URLs — nothing to reconcile the archive against"
+    if not any(u in text for u in urls):
+        return ("the archive cites none of the input's article URLs — it does not look like "
+                "this run's brief; queue left untouched")
     db = Path(str(src.get("bw_db") or "~/.blogwatcher-cli/blogwatcher-cli.db")).expanduser()
     try:
         con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
@@ -202,9 +226,9 @@ def main() -> int:
     if reason:
         print(f"read-all skipped: {reason}", file=sys.stderr)
         return 0
-    if not bw or not bw.exists():
-        print(f"finish: bw not found ({bw or 'blogwatcher-cli on PATH'}) — read-all skipped",
-              file=sys.stderr)
+    if not bw:
+        print(f"finish: bw not found or not executable ({src.get('bw_bin') or 'blogwatcher-cli on PATH'})"
+              f" — read-all skipped", file=sys.stderr)
         return 1
     try:
         r = subprocess.run([str(bw), "--db", str(db), "read-all", "--yes"],
