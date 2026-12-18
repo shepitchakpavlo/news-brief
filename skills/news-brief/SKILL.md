@@ -1,7 +1,7 @@
 ---
 name: news-brief
 description: 'Use for news briefs: read, filter, tune; marks cited items read.'
-version: 3.7.0
+version: 3.7.1
 author: Hermes
 license: MIT
 allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"
@@ -19,7 +19,12 @@ metadata:
         - '$NEWS_DIGEST_HOME/feedback.md'
         - '$NEWS_DIGEST_HOME/cache/**'
         - '~/.blogwatcher-cli/blogwatcher-cli.db'
-      write: ['$NEWS_DIGEST_HOME/**']
+      write:
+        - '$NEWS_DIGEST_HOME/**'
+        # default sources.bw_db — reader SQLite DB, written through the reader binary (add / scan / read <id>)
+        - '~/.blogwatcher-cli/blogwatcher-cli.db'
+        # self-check --report only (tempfile.gettempdir())
+        - '$TMPDIR/**'
       exec: ['blogwatcher-cli']
 ---
 
@@ -55,10 +60,10 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 
 ## Permissions and side effects
 
-User-authorised, scoped to the data directory the user's own init/install created:
+User-authorised; every path, environment variable and executable below is declared under `metadata.hermes.permissions` above:
 
 - **Environment variables read**: `NEWS_DIGEST_HOME` (data directory), `NEWS_DIGEST_INPUT` (optional input path for the simulation check) and `PATH` (reader binary lookup); declared under `metadata.hermes.permissions` above. No other environment variable is read.
-- **Files**: reads/writes under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`); additionally opens the reader SQLite DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts and article reads, and the invoked reader binary (`scan`/`add`/`read`) can modify that DB — read access to that path is declared under `metadata.hermes.permissions.read` above. Nothing else outside `$NEWS_DIGEST_HOME` is read or written (the optional `--report` of the self-check writes only inside the temp directory).
+- **Files**: reads/writes under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`) — declared write scope `$NEWS_DIGEST_HOME/**`. **Reader SQLite DB**: the scripts open the DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts, article reads and the per-article unread check, and the skill **writes** to that same DB through the reader binary — `feeds.py sync --apply` adds missing feeds (`add`), `prep.py` runs `scan` (unless `--no-scan` or `adapter: none`), and `finish.py` marks cited input articles read with one `read <id>` per article id (single-article and idempotent; no bulk `read-all`). That DB path (with its SQLite sidecar files) is the only file written outside `$NEWS_DIGEST_HOME` besides the self-check report, and is declared in `metadata.hermes.permissions.write` (as well as `read`). If `sources.bw_db` points anywhere else, the user approves that path explicitly. **Temp dir**: the optional self-check `--report PATH` writes one new markdown file only inside the system temp directory (`tempfile.gettempdir()`, declared as `$TMPDIR/**` in `metadata.hermes.permissions.write`); the file is created exclusively and existing files and symlinks are refused. Nothing else outside `$NEWS_DIGEST_HOME` is read or written.
 - **Process**: invokes the configured feed-reader binary (`sources.bw_bin`, default `blogwatcher-cli`) as an argv list — no shell; the binary is validated as an existing executable file first.
 - **Network**: only through the agent's own `web_search` / `web_extract` tools, and only for URLs the run needs. No script in this skill opens a network connection or imports an HTTP client.
 - **Nothing else**: no other files, no remote code, no background daemon. Files in `$NEWS_DIGEST_HOME` are created only on the user's explicit request during init inside the user's own data directory; **nothing runs on a schedule unless the user creates the scheduler job themselves**. See `references/setup.md`.
@@ -173,6 +178,6 @@ In the same step (after delivery + marking read, never before) write the cross-r
 
 ## Self-check
 
-`python3 scripts/news_sim_check.py` replays three canonical scenarios (A: cap−1 with 13 🔴 + FX; B: `cap` with cap+2 🔴 and more than `security_ceiling` security clusters; C: an FX 🔴 cut by the cap guard) against the slot rules and asserts: no cut cluster is republished, the ceiling binds the refill, exactly one footer concession line fires. Exit 0 = the wording still matches the arithmetic; non-zero = a rule was broken — fix before shipping. Synthetic tiers on purpose: it checks the arithmetic, not the step-2 ranking heuristic. `--cap N` and `--ceiling N` retarget the run (defaults 15/3); the default parameters also assert the exact canonical numbers. The same input is then replayed under several `cap`/`ceiling` pairs — if X or the concession line never moves, the check exits 1, which is what catches numbers quietly drifting back into the code. Run it after ANY edit to the Slot Budget, the footer format — or to `cap`/`security_ceiling`. `--report PATH` writes a markdown report; the path must be inside the temp directory (`tempfile.gettempdir()`) only — cwd and other paths exit 2, symlinks and existing files are refused, and the file is created exclusively (never overwritten).
+`python3 scripts/news_sim_check.py` replays three canonical scenarios (A: cap−1 with 13 🔴 + FX; B: `cap` with cap+2 🔴 and more than `security_ceiling` security clusters; C: an FX 🔴 cut by the cap guard) against the slot rules and asserts: no cut cluster is republished, the ceiling binds the refill, exactly one footer concession line fires. Exit 0 = the wording still matches the arithmetic; non-zero = a rule was broken — fix before shipping. Synthetic tiers on purpose: it checks the arithmetic, not the step-2 ranking heuristic. `--cap N` and `--ceiling N` retarget the run (defaults 15/3); the default parameters also assert the exact canonical numbers. The same input is then replayed under several `cap`/`ceiling` pairs — if X or the concession line never moves, the check exits 1, which is what catches numbers quietly drifting back into the code. Run it after ANY edit to the Slot Budget, the footer format — or to `cap`/`security_ceiling`. `--report PATH` writes a markdown report into the system temp directory (`tempfile.gettempdir()`, declared as `$TMPDIR/**` in `metadata.hermes.permissions.write`); the path must be inside the temp directory only — cwd and other paths exit 2, symlinks and existing files are refused, and the file is created exclusively (never overwritten). It is the only file the skill writes outside `$NEWS_DIGEST_HOME` other than the reader DB (`sources.bw_db`), matching the declaration above.
 
 `python3 scripts/feeds.py selftest` validates the feeds logic without network or a reader DB (exit 0 = config-list parsing and add/remove diffing still hold). Run it after ANY edit to `scripts/feeds.py`, `scripts/prep.py` / `scripts/prep_config.py` / `scripts/prep_validate.py` / `scripts/prep_input.py` (the auto-sync trigger and config/input rules), or the `feeds` block shape. A live sync check is `feeds.py sync` (dry, prints the plan) and `feeds.py list` (config vs reader); run both before shipping a new topic so a broken `feeds.feeds` entry never reaches a scan.

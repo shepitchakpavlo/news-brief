@@ -7,9 +7,9 @@ A Hermes Agent skill for a **personal news brief**: it clusters raw articles by 
 ## Permissions and side effects
 
 - **Env vars read**: `NEWS_DIGEST_HOME`, `NEWS_DIGEST_INPUT` only (plus `PATH` to resolve the reader binary). No script imports an HTTP client; network access happens only through the agent's web tools.
-- **Files read/written**: profile/config/cache files only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`); scripts open the reader SQLite DB (`sources.bw_db`) read-only, while the invoked reader binary (`scan`/`add`/`read`) may modify that DB.
+- **Files read/written**: profile/config/cache files under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`); the reader SQLite DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`) is opened read-only by the scripts and **written through the reader binary** (`feeds.py sync --apply` → `add`, `prep.py` → `scan`, `finish.py` → one `read <id>` per cited article); the optional self-check `--report` writes one new file inside the temp directory (`tempfile.gettempdir()`) only. Nothing else outside `$NEWS_DIGEST_HOME` is read or written.
 - **Subprocess**: the configured reader binary (`sources.bw_bin`, default `blogwatcher-cli`) via an argv list, no shell, validated as an executable file first.
-- **Declared tool scope**: `allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"` and `metadata.hermes.permissions` (env: `NEWS_DIGEST_HOME`, `NEWS_DIGEST_INPUT`, `PATH`; read/write `$NEWS_DIGEST_HOME/**`; exec `blogwatcher-cli`) in `SKILL.md`.
+- **Declared tool scope**: `allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"` and `metadata.hermes.permissions` (env: `NEWS_DIGEST_HOME`, `NEWS_DIGEST_INPUT`, `PATH`; read `$NEWS_DIGEST_HOME/**` + `~/.blogwatcher-cli/blogwatcher-cli.db`; write `$NEWS_DIGEST_HOME/**`, `~/.blogwatcher-cli/blogwatcher-cli.db` (default `sources.bw_db`), `$TMPDIR/**` (self-check `--report`); exec `blogwatcher-cli`) in `SKILL.md`.
 - Nothing runs on a schedule unless the user creates the scheduler job themselves; the data files are written only on the user's explicit init request in their own data directory.
 
 ## What it does

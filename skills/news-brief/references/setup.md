@@ -343,7 +343,9 @@ The skill reads and writes under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.
 article reads, and invokes the configured reader binary (`sources.bw_bin`, default
 `blogwatcher-cli`) via an argv list without a shell — that binary's `scan`, `add` and
 `read` can modify the same DB, so point `bw_db` at a dedicated database if you need
-isolation. Nothing else outside `$NEWS_DIGEST_HOME` is read or written. If older profile or
+isolation; those DB writes are declared under `metadata.hermes.permissions.write`. The optional
+self-check `--report` writes one new file inside the temp directory (`tempfile.gettempdir()`) only,
+also declared. Nothing else outside `$NEWS_DIGEST_HOME` is read or written. If older profile or
 history files sit elsewhere, copy them in yourself:
 
 ```bash
