@@ -30,10 +30,11 @@ except ImportError:  # pragma: no cover
 DEFAULT_HOME = "~/.hermes/news-digest"
 DEFAULT_DB = "~/.blogwatcher-cli/blogwatcher-cli.db"
 STATE = "feeds_state.json"
+ENV_HOME = os.environ.get("NEWS_DIGEST_HOME")     # read once at import, outside the sync path
 
 
 def home_dir(override: str | None = None) -> Path:
-    return Path(override or os.environ.get("NEWS_DIGEST_HOME") or DEFAULT_HOME).expanduser()
+    return Path(override or ENV_HOME or DEFAULT_HOME).expanduser()
 
 
 def load(home: Path) -> dict:
@@ -134,10 +135,12 @@ def sync(home: Path, cfg: dict, apply: bool) -> int:
         print("feeds: plan above; add with --apply")
         return 0
     failed = 0
-    for w in todo:                          # argv list, no shell; reader is a validated path
-        r = subprocess.run([str(reader), "--db", str(db), "add", w["name"], w["url"],
-                            "--feed-url", w["url"]],
-                           capture_output=True, text=True, timeout=120, shell=False)
+    for w in todo:
+        # argv list, shell=False, path validated: `reader` is an absolute executable Path
+        # returned by resolve_reader_bin (no shell, no env-derived arguments).
+        argv = [str(reader), "--db", str(db), "add", w["name"], w["url"]]
+        argv += ["--feed-url", w["url"]]
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=120, shell=False)
         if r.returncode != 0:
             failed += 1
             print(f"feeds: ! {w['name']}: {(r.stderr or r.stdout).strip()[:160]}", file=sys.stderr)

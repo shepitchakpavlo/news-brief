@@ -10,7 +10,8 @@ Run:  python3 news_sim_check.py [--cap N] [--ceiling N] [--report PATH]
   `--cap` (default 15) is the canonical cap: scenario A runs at cap−1, B/C at cap.
   `--ceiling` (default 3) is the security ceiling used by every scenario.
   `--report PATH` writes a markdown report; PATH must be inside the temp directory
-  or the current working directory (relative), symlinks are refused, else exit 2.
+  (`tempfile.gettempdir()`), symlinks and existing files are refused, and the file is
+  created exclusively (never overwritten), else exit 2.
   Replaying the SAME input under different parameters must move X or the concession
   line — that metamorphic check fails loudly if the numbers ever get hardcoded again.
 Exit 0 = every assert passed. Non-zero = the rules and the wording drifted apart (2 = bad --report).
@@ -31,7 +32,7 @@ LINE_CUT = ("FX/security quota conceded: quota 🔴 cluster was cut "
 
 
 def _report_dest(ap, raw: str) -> str:
-    """Validate --report: only inside the temp dir or the working directory, no symlinks."""
+    """Validate --report: temp dir only, no symlinks, never an existing file."""
     import tempfile
     from pathlib import Path
     p = Path(raw).expanduser()
@@ -41,11 +42,12 @@ def _report_dest(ap, raw: str) -> str:
         if p.is_symlink():
             ap.error(f"--report refuses symlinks: {raw}")
         rp = p.resolve()
-        roots = [Path(tempfile.gettempdir()).resolve(), Path("/tmp").resolve(),
-                 Path.cwd().resolve()]
-        if not any(rp == r or r in rp.parents for r in roots):
+        root = Path(tempfile.gettempdir()).resolve()
+        if not (rp == root or root in rp.parents):
             ap.error(f"--report must be inside the temp directory ({tempfile.gettempdir()}) "
-                     f"or the current working directory (got {raw})")
+                     f"(got {raw})")
+        if rp.exists():
+            ap.error(f"--report refuses to overwrite an existing file: {raw}")
         if not rp.parent.is_dir() or rp.name in ("", ".", ".."):
             ap.error(f"--report parent directory does not exist: {raw}")
         return str(rp)
@@ -60,7 +62,7 @@ def _cli():
     ap.add_argument("--cap", type=int, default=15,
                     help="canonical cap: A is computed at cap−1, B/C at cap (default 15)")
     ap.add_argument("--ceiling", type=int, default=3, help="security ceiling (default 3)")
-    ap.add_argument("--report", help="write the markdown report to a file inside the temp dir or cwd")
+    ap.add_argument("--report", help="write the markdown report to a new file inside the temp dir only")
     a = ap.parse_args()
     if a.cap < 2:
         ap.error("--cap must be ≥ 2 (scenario A is cap−1)")
@@ -408,8 +410,12 @@ rep += [""] + emit(CP, Y_ART, len(C_order), "Text and footer C", []) + [""]
 report = "\n".join(rep)
 if ARGS.report:                       # destination already validated by _report_dest
     dest = ARGS.report
-    with open(dest, "w", encoding="utf-8") as fh:
-        fh.write(report)
+    try:
+        with open(dest, "x", encoding="utf-8") as fh:   # exclusive create — never overwrites
+            fh.write(report)
+    except OSError as e:
+        print(f"report: cannot create {dest}: {e}", file=sys.stderr)
+        sys.exit(2)
     print("report:", dest)
 print("params: cap", CAP, "ceiling", CEIL, "| canonical asserts:", CANONICAL,
       "| metamorphic signatures:", len(set(sigs.values())), "of", len(sigs))

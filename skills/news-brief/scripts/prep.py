@@ -8,270 +8,25 @@
 Data dir: $NEWS_DIGEST_HOME (default ~/.hermes/news-digest). Config: config.yaml there;
 missing → exit 2 (init needed); unreadable/invalid config or missing PyYAML → exit 2.
 Exit: 0 ok; 1 DB/input failure; 2 usage/config error.
+
+Helpers: prep_config.py (load/merge), prep_validate.py (validation), prep_input.py
+(reader DB + input JSON).
 """
 from __future__ import annotations
 
 import argparse
-import json
 import os
-import shutil
-import sqlite3
 import subprocess
 import sys
-from datetime import date, datetime, timezone
+from datetime import date
 from pathlib import Path
 
-try:  # PyYAML is required whenever config.yaml exists (fail closed in load_config)
-    import yaml
-except ImportError:  # pragma: no cover
-    yaml = None
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-DEFAULT_HOME = "~/.hermes/news-digest"
-ADAPTERS = ("blogwatcher", "none")
-ARBITERS = ("fx_over_security",)
-DELIVERY_TARGETS = ("local", "origin", "bot-chat")
-EXAMPLE = Path(__file__).resolve().parent.parent / "assets" / "config.example.yaml"
-
-# Fallback copy of assets/config.example.yaml, used only with --force-defaults and no PyYAML.
-DEFAULTS = {
-    "version": 1,
-    "language": "en",
-    "cap": 15,
-    "freshness_hours": 12,
-    "security_ceiling": 3,
-    "sections": ["Laws & Government", "Politics", "Technology & AI",
-                 "Tech & Jobs", "World"],
-    "sources": {
-        "adapter": "blogwatcher",
-        "bw_bin": "",  # empty = look for `blogwatcher-cli` on PATH
-        "bw_db": "~/.blogwatcher-cli/blogwatcher-cli.db",
-    },
-    "quotas": {
-        "fx": {"pattern": ["rate", "euro", "dollar", "tariff", "tax", "salary", "uah"],
-               "min_slots": 1, "max_slots": 2},
-        "security": {"pattern": ["shelling", "strike", "security", "war", "energ"],
-                     "min_slots": 1, "max_slots": 3},
-        "arbiter": "fx_over_security",
-    },
-    "delivery": {"target": "local"},
-    "feeds": {"auto_sync": True, "feeds": []},
-}
-KNOWN_TOP = set(DEFAULTS) | {"labels"}   # labels is read by the agent, but the key is legal — not a warning
-LOAD_ERRORS: list = []                   # file-level errors (does not parse / not a mapping)
-
-
-def home_dir(override: str = None) -> Path:
-    raw = override or os.environ.get("NEWS_DIGEST_HOME") or DEFAULT_HOME
-    return Path(raw).expanduser()
-
-
-def defaults_from_example() -> dict:
-    """Defaults = assets/config.example.yaml (single source of truth), with a built-in fallback."""
-    cfg = json.loads(json.dumps(DEFAULTS))  # deep copy without import copy
-    if yaml is None or not EXAMPLE.exists():
-        return cfg
-    try:
-        data = yaml.safe_load(EXAMPLE.read_text(encoding="utf-8")) or {}
-    except Exception:  # noqa: BLE001
-        return cfg
-    if not isinstance(data, dict):
-        return cfg
-    for k, v in data.items():
-        if isinstance(v, dict) and isinstance(cfg.get(k), dict):
-            cfg[k].update(v)
-        else:
-            cfg[k] = v
-    return cfg
-
-
-def deep_merge(dst: dict, src: dict, path: str) -> None:
-    """Recursive merge with a warning on unknown nested keys.
-
-    A one-level `update` wiped whole sub-maps: `quotas: {fx: {min_slots: 2}}`
-    erased `pattern` and `max_slots`, while the print of `quotas.fx.max_slot` passed silently.
-    """
-    for k, v in src.items():
-        full = f"{path}.{k}"
-        if isinstance(v, dict) and isinstance(dst.get(k), dict):
-            deep_merge(dst[k], v, full)
-        else:
-            if k not in dst:
-                print(f"prep: warning — unknown config key `{full}` (ignored)",
-                      file=sys.stderr)
-                continue
-            dst[k] = v
-
-
-def load_config(home: Path) -> dict | None:
-    cfg = defaults_from_example()
-    path = home / "config.yaml"
-    if not path.exists():
-        if yaml is not None:
-            print(f"prep: config {path} is missing — defaults (see references/setup.md, init mode)",
-                  file=sys.stderr)
-        return cfg
-    if yaml is None:
-        print("prep: PyYAML required to read config.yaml (python3 -m pip install pyyaml) — "
-              "nothing read, state unchanged", file=sys.stderr)
-        return None
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    except Exception as e:  # noqa: BLE001
-        # The file EXISTS but does not parse — this is not "no config": silent defaults here would
-        # mean that a typo in YAML swaps cap/sections/adapter for the author's example.
-        LOAD_ERRORS.append(f"config.yaml does not parse ({type(e).__name__}: {e}) — "
-                           f"fix the syntax; defaults NOT applied")
-        return cfg
-    if not isinstance(data, dict):
-        LOAD_ERRORS.append(f"config.yaml is not a mapping (got {type(data).__name__})")
-        return cfg
-    for k, v in data.items():
-        if k not in KNOWN_TOP:
-            print(f"prep: warning — unknown config key `{k}` (ignored)", file=sys.stderr)
-            continue
-        if isinstance(v, dict) and isinstance(cfg.get(k), dict):
-            deep_merge(cfg[k], v, k)   # deep: `quotas: {fx: {min_slots: 2}}` must not wipe pattern
-        else:
-            cfg[k] = v
-    if isinstance(cfg.get("sources"), dict):
-        cfg["sources"]["adapter"] = str(cfg["sources"].get("adapter") or "").strip().lower()
-    # Mutation (scan writes to the DB) requires explicit consent: if `sources.adapter` is not set
-    # in the file, the default stays readable and scan does not run. Otherwise a minimal `version: 1`
-    # silently scans someone else's reader — that is exactly what happened in review.
-    src_raw = data.get("sources")
-    cfg["_adapter_explicit"] = isinstance(src_raw, dict) and "adapter" in src_raw
-    cfg["_raw_sources"] = src_raw if isinstance(src_raw, dict) else {}
-    return cfg
-
-
-def _is_int(v) -> bool:
-    return isinstance(v, int) and not isinstance(v, bool)
-
-
-def validate(cfg: dict) -> list:
-    """Types and ranges of keys. Returns a list of errors (empty = config ok).
-
-    `cap` is an integer ≥ 1: zero/fractional/string produce an empty digest, which is then
-    archived and swallows the whole queue through read-all.
-    """
-    e = []
-    cap = cfg.get("cap")
-    if not _is_int(cap) or cap < 1:
-        e.append(f"`cap`: an integer ≥ 1 (got {cap!r})")
-    ceil = cfg.get("security_ceiling")
-    if not _is_int(ceil) or ceil < 0:
-        e.append(f"`security_ceiling`: an integer ≥ 0 (got {ceil!r})")
-    elif _is_int(cap) and cap >= 1 and ceil > cap:
-        e.append(f"`security_ceiling`: ≤ cap={cap}, because the ceiling cannot exceed the budget "
-                 f"(got {ceil})")
-    fh = cfg.get("freshness_hours")
-    if isinstance(fh, bool) or not isinstance(fh, (int, float)) or fh <= 0:
-        e.append(f"`freshness_hours`: a number > 0 (got {fh!r})")
-    lang = cfg.get("language")
-    if not isinstance(lang, str) or not lang.strip():
-        e.append(f"`language`: a non-empty string (got {lang!r})")
-    secs = cfg.get("sections")
-    if (not isinstance(secs, list) or not secs
-            or not all(isinstance(s, str) and s.strip() for s in secs)):
-        e.append(f"`sections`: a non-empty list of strings (got {secs!r})")
-    src = cfg.get("sources")
-    if not isinstance(src, dict):
-        e.append(f"`sources`: a mapping (got {src!r})")
-    elif src.get("adapter") not in ADAPTERS:
-        why = (" — direct feeds by URL are read by the `rss-feeds` skill in topic/urls modes; "
-               "the schema has no key for them") if src.get("adapter") == "rss" else ""
-        e.append(f"`sources.adapter`: blogwatcher or none (got {src.get('adapter')!r}){why}")
-    quotas = cfg.get("quotas")
-    if not isinstance(quotas, dict):
-        e.append(f"`quotas`: a mapping (got {quotas!r})")
-    else:
-        arb = quotas.get("arbiter")
-        if arb not in ARBITERS:
-            e.append(f"`quotas.arbiter`: one of {sorted(ARBITERS)} (got {arb!r}) — "
-                     f"the skill implements no other value, so accepting it means silently "
-                     f"running against the config")
-        sec_q = quotas.get("security")
-        if isinstance(sec_q, dict):
-            smax = sec_q.get("max_slots")
-            if _is_int(smax) and _is_int(ceil) and smax != ceil:
-                e.append(f"`quotas.security.max_slots`: must equal "
-                         f"`security_ceiling`={ceil} (got {smax}) — it is the same "
-                         f"limit; two different numbers make the behaviour undefined")
-    labels = cfg.get("labels")
-    if labels is not None and not isinstance(labels, dict):
-        e.append(f"`labels`: a mapping (got {labels!r})")
-    dl = cfg.get("delivery")
-    if not isinstance(dl, dict):
-        e.append(f"`delivery`: a mapping (got {dl!r})")
-    else:
-        tgt = str(dl.get("target") or "")
-        tg_ok = tgt.startswith("telegram:") and tgt[len("telegram:"):].strip().isdigit()
-        if not (tgt in DELIVERY_TARGETS or tg_ok):
-            e.append(f"`delivery.target`: {' | '.join(DELIVERY_TARGETS)} or telegram:<numeric id> "
-                     f"(got {tgt!r}) — an unknown value may send the digest "
-                     f"to someone else's chat")
-    epilogue = validate_quotas(quotas)
-    e.extend(epilogue)
-    return e
-
-
-def validate_quotas(quotas) -> list:
-    """Quotas are the main protection for money and security topics; a broken node removes it silently."""
-    e = []
-    if not isinstance(quotas, dict):
-        return e                      # the type was already checked above
-    for name in ("fx", "security", "niche"):
-        if name not in quotas:
-            continue
-        q = quotas[name]
-        if not isinstance(q, dict):
-            e.append(f"`quotas.{name}`: a mapping with pattern/min_slots/max_slots "
-                     f"(got {type(q).__name__}) — otherwise the quota vanishes without a trace")
-            continue
-        pat = q.get("pattern")
-        if pat is not None and (not isinstance(pat, list) or not pat
-                                or not all(isinstance(s, str) and s.strip() for s in pat)):
-            e.append(f"`quotas.{name}.pattern`: a non-empty list of strings (got {pat!r})")
-        mn, mx = q.get("min_slots"), q.get("max_slots")
-        if mn is not None and (not _is_int(mn) or mn < 0):
-            e.append(f"`quotas.{name}.min_slots`: an integer ≥ 0 (got {mn!r})")
-        if mx is not None and (not _is_int(mx) or mx < 1):
-            e.append(f"`quotas.{name}.max_slots`: an integer ≥ 1 (got {mx!r})")
-        if _is_int(mn) and _is_int(mx) and mn > mx:
-            e.append(f"`quotas.{name}`: min_slots={mn} > max_slots={mx} — the guarantee exceeds "
-                     f"the ceiling, slot arithmetic is undefined")
-    return e
-
-
-def resolve_reader_bin(value: str):
-    """Resolve `sources.bw_bin` (or `blogwatcher-cli`) to a validated absolute executable path.
-
-    argv-list only (no shell=True); returns None when missing or not an executable file.
-    """
-    raw = (value or "").strip()
-    try:
-        if raw:
-            if os.sep not in raw and (os.altsep is None or os.altsep not in raw):
-                cand = Path(shutil.which(raw) or "")
-            else:
-                cand = Path(raw).expanduser()
-        else:
-            cand = Path(shutil.which("blogwatcher-cli") or "")
-        if not str(cand) or not cand.is_file() or not os.access(cand, os.X_OK):
-            return None
-        return cand.resolve()
-    except (OSError, ValueError):
-        return None
-
-
-def read_text(p: Path) -> str:
-    """A file from the data directory; empty string when missing or unreadable."""
-    if not p.exists():
-        return ""
-    try:
-        return p.read_text(encoding="utf-8")
-    except Exception:  # noqa: BLE001
-        return ""
+from prep_config import LOAD_ERRORS, home_dir, load_config  # noqa: E402
+from prep_input import (build_payload, fetch_unread, print_config,  # noqa: E402
+                        resolve_reader_bin, write_input)
+from prep_validate import validate  # noqa: E402
 
 
 def main() -> int:
@@ -334,22 +89,7 @@ def main() -> int:
     cfg["sources"]["bw_bin"] = str(bw) if bw else ""
 
     if args.print_config:
-        explicit = bool(cfg.get("_adapter_explicit"))   # before cleaning the service keys
-        raw_src = cfg.get("_raw_sources") or {}
-        for k in [k for k in cfg if k.startswith("_")]:
-            cfg.pop(k)                      # service keys are not part of the schema
-        src = cfg.get("sources") or {}
-        adapter = str(src.get("adapter") or "blogwatcher").lower()
-        cfg["_resolved"] = {
-            "db": str(Path(str(src.get("bw_db") or "~/.blogwatcher-cli/blogwatcher-cli.db")).expanduser()),
-            "db_is_default": not raw_src.get("bw_db"),
-            "adapter_explicit": explicit,
-        }
-        print(json.dumps(cfg, ensure_ascii=False, indent=2))
-        if adapter == "blogwatcher" and not cfg["_resolved"]["adapter_explicit"]:
-            print(f"prep: warning — `sources` is not set: the default DB will be read "
-                  f"{cfg['_resolved']['db']}. If that is not your reader — `sources.adapter: none`",
-                  file=sys.stderr)
+        print_config(cfg)
         return 0
 
     try:
@@ -364,7 +104,6 @@ def main() -> int:
     # the missing feeds to the reader BEFORE scan, so new feeds land in this same run.
     if not args.no_scan:
         try:
-            sys.path.insert(0, str(Path(__file__).resolve().parent))
             import feeds as feeds_mod  # noqa: PLC0415
             feeds_mod.auto_sync(home, cfg)
         except Exception as e:  # noqa: BLE001
@@ -396,16 +135,7 @@ def main() -> int:
               file=sys.stderr)
     if adapter == "blogwatcher":
         try:
-            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-            con.row_factory = sqlite3.Row
-            rows = con.execute(
-                "SELECT a.title, a.url, a.published_date, a.categories, b.name AS blog "
-                "FROM articles a JOIN blogs b ON b.id = a.blog_id "
-                "WHERE COALESCE(a.is_read, 0) = 0 ORDER BY a.published_date DESC").fetchall()
-            for r in rows:
-                articles.append({"blog": r["blog"], "category": "", "title": r["title"],
-                                 "url": r["url"], "published": str(r["published_date"] or "")[:10],
-                                 "tags": (r["categories"] + " ") if r["categories"] else ""})
+            articles = fetch_unread(db)
         except Exception as e:  # noqa: BLE001
             print(f"prep: ERROR reading the blogwatcher DB ({db}): {e}", file=sys.stderr)
             return 1
@@ -413,17 +143,8 @@ def main() -> int:
         print(f"prep: adapter `{adapter}` — articles are not read from the DB "
               f"(the input is assembled by hand: RSS/links)", file=sys.stderr)
 
-    payload = {
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "unread_count": len(articles),
-        "articles": articles,
-        "interests": read_text(home / "interests.md"),
-        "feedback": read_text(home / "feedback.md"),
-        "config": cfg,
-    }
     day = args.date or date.today().isoformat()
-    out = out_dir / f"input_{day}.json"
-    out.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    out = write_input(out_dir, day, build_payload(cfg, home, articles))
 
     by_blog = {}
     for a in articles:

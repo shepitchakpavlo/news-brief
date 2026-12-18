@@ -41,7 +41,8 @@ curl -sL https://github.com/JulienTant/blogwatcher-cli/releases/latest/download/
   | tar xz -C ~/.local/bin blogwatcher-cli
 
 # Docker (pinned tag + digest — never the mutable `latest`)
-docker run --rm -v blogwatcher-cli:/data -e BLOGWATCHER_DB=/data/blogwatcher-cli.db ghcr.io/julientant/blogwatcher-cli:0.2.1@sha256:e7a5d0cb2dcb94602ea89623236331219755bc4ff97ea4d3a9a7ae8a2ca7d36e scan
+docker run -v blogwatcher-cli:/data -e BLOGWATCHER_DB=/data/blogwatcher-cli.db ghcr.io/julientant/blogwatcher-cli:0.2.1@sha256:e7a5d0cb2dcb94602ea89623236331219755bc4ff97ea4d3a9a7ae8a2ca7d36e scan
+docker rm <container-id>   # cleanup after the run (no --rm flag on the run itself)
 ```
 
 Pin a specific tag and digest for the image; never run the floating `latest` tag — verify with
@@ -250,6 +251,10 @@ quotas:
 
 Every call runs from the skill directory (`cd "$SKILL_DIR"`, §1); relative `scripts/…` paths do not work outside it.
 
+`scripts/prep.py` imports the shipped helper modules `scripts/prep_config.py` (load/merge),
+`scripts/prep_validate.py` (validation) and `scripts/prep_input.py` (reader DB + input JSON) —
+keep all four together in the skill directory; the CLI flags below are unchanged.
+
 ```bash
 python3 scripts/prep.py --help
 python3 scripts/prep.py                 # scan + unread → cache/input_<date>.json
@@ -265,7 +270,7 @@ python3 scripts/finish.py --print-config                   # home · archive_dir
 
 python3 scripts/news_sim_check.py                        # slot-budget arithmetic, changes no state
 python3 scripts/news_sim_check.py --cap 5 --ceiling 1    # the same scenarios with other parameters
-python3 scripts/news_sim_check.py --report sim.md        # markdown report; path must be inside the temp dir or cwd (relative), else exit 2
+python3 scripts/news_sim_check.py --report "$TMPDIR/sim.md"  # markdown report; temp dir only, never overwrites, else exit 2
 ```
 
 Exit codes of `prep.py`: `0` — ok; `1` — DB/input not read; `2` — bad directory/usage,

@@ -1,18 +1,35 @@
 ---
 name: news-brief
 description: 'Use for news briefs: read, filter, tune; marks queue read.'
-version: 3.5.0
+version: 3.6.0
 author: Hermes
 license: MIT
 allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"
 platforms: [linux, macos, windows]
+permissions:
+  env: [NEWS_DIGEST_HOME, NEWS_DIGEST_INPUT, PATH]
+  read:
+    - '$NEWS_DIGEST_HOME/**'
+    - '$NEWS_DIGEST_HOME/config.yaml'
+    - '$NEWS_DIGEST_HOME/interests.md'
+    - '$NEWS_DIGEST_HOME/feedback.md'
+    - '$NEWS_DIGEST_HOME/cache/**'
+    - '~/.blogwatcher-cli/blogwatcher-cli.db'
+  write: ['$NEWS_DIGEST_HOME/**']
+  exec: ['blogwatcher-cli']
 metadata:
   hermes:
     tags: [News, Digest, Cron, RSS, Filtering, Research]
     related_skills: [blogwatcher, rss-feeds]
     permissions:
       env: [NEWS_DIGEST_HOME, NEWS_DIGEST_INPUT, PATH]
-      read: ['$NEWS_DIGEST_HOME/**']
+      read:
+        - '$NEWS_DIGEST_HOME/**'
+        - '$NEWS_DIGEST_HOME/config.yaml'
+        - '$NEWS_DIGEST_HOME/interests.md'
+        - '$NEWS_DIGEST_HOME/feedback.md'
+        - '$NEWS_DIGEST_HOME/cache/**'
+        - '~/.blogwatcher-cli/blogwatcher-cli.db'
       write: ['$NEWS_DIGEST_HOME/**']
       exec: ['blogwatcher-cli']
 ---
@@ -37,7 +54,10 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 - `assets/config.example.yaml` — config template (defaults, `en` label bundle).
 - `assets/interests.example.md` — reader profile template (`<…>` placeholders).
 - `assets/feedback.example.md` — `+` / `-` / `~` feedback template.
-- `scripts/prep.py` — reads the reader DB / builds `cache/input_<date>.json`, syncs feeds.
+- `scripts/prep.py` — CLI orchestrator: config → feeds sync → scan → reads the reader DB → `cache/input_<date>.json`.
+- `scripts/prep_config.py` — config loading, defaults and merge rules for `prep.py`.
+- `scripts/prep_validate.py` — config type/range validation for `prep.py`.
+- `scripts/prep_input.py` — read-only reader DB query and input JSON assembly for `prep.py`.
 - `scripts/finish.py` — archives the digest, guarded `read-all`.
 - `scripts/feeds.py` — adds missing feeds from config (`list`/`sync`/`selftest`).
 - `scripts/news_sim_lib.py` — synthetic article set for the arithmetic self-check.
@@ -47,8 +67,8 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 
 User-authorised, scoped to the data directory the user's own init/install created:
 
-- **Environment variables read**: `NEWS_DIGEST_HOME` (data directory), `NEWS_DIGEST_INPUT` (optional input path for the simulation check) and `PATH` (reader binary lookup); declared under `metadata.hermes.permissions` above. No other environment variable is read.
-- **Files**: reads/writes only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`), plus the reader SQLite DB at `sources.bw_db` (read-only open; its path default `~/.blogwatcher-cli/blogwatcher-cli.db`). Nothing outside `$NEWS_DIGEST_HOME` is read or written.
+- **Environment variables read**: `NEWS_DIGEST_HOME` (data directory), `NEWS_DIGEST_INPUT` (optional input path for the simulation check) and `PATH` (reader binary lookup); declared in the top-level `permissions` map and under `metadata.hermes.permissions` above. No other environment variable is read.
+- **Files**: reads/writes only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`), plus the reader SQLite DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`), which is opened read-only (`mode=ro`) for the unread count and article read — read access to that DB path is declared in `permissions.read` above. Nothing else outside `$NEWS_DIGEST_HOME` is read or written (the optional `--report` of the self-check writes only inside the temp directory).
 - **Process**: invokes the configured feed-reader binary (`sources.bw_bin`, default `blogwatcher-cli`) as an argv list — no shell; the binary is validated as an existing executable file first.
 - **Network**: only through the agent's own `web_search` / `web_extract` tools, and only for URLs the run needs. No script in this skill opens a network connection or imports an HTTP client.
 - **Nothing else**: no other files, no remote code, no background daemon. Files in `$NEWS_DIGEST_HOME` are created only on the user's explicit request during init inside the user's own data directory; **nothing runs on a schedule unless the user creates the scheduler job themselves**. See `references/setup.md`.
@@ -168,6 +188,6 @@ In the same step (after delivery + read-all, never before) write the cross-run s
 
 ## Self-check
 
-`python3 scripts/news_sim_check.py` replays three canonical scenarios (A: cap−1 with 13 🔴 + FX; B: `cap` with cap+2 🔴 and more than `security_ceiling` security clusters; C: an FX 🔴 cut by the cap guard) against the slot rules and asserts: no cut cluster is republished, the ceiling binds the refill, exactly one footer concession line fires. Exit 0 = the wording still matches the arithmetic; non-zero = a rule was broken — fix before shipping. Synthetic tiers on purpose: it checks the arithmetic, not the step-2 ranking heuristic. `--cap N` and `--ceiling N` retarget the run (defaults 15/3); the default parameters also assert the exact canonical numbers. The same input is then replayed under several `cap`/`ceiling` pairs — if X or the concession line never moves, the check exits 1, which is what catches numbers quietly drifting back into the code. Run it after ANY edit to the Slot Budget, the footer format — or to `cap`/`security_ceiling`. `--report PATH` writes a markdown report; the path must be inside the temp directory or the current working directory (relative) — anything else exits 2.
+`python3 scripts/news_sim_check.py` replays three canonical scenarios (A: cap−1 with 13 🔴 + FX; B: `cap` with cap+2 🔴 and more than `security_ceiling` security clusters; C: an FX 🔴 cut by the cap guard) against the slot rules and asserts: no cut cluster is republished, the ceiling binds the refill, exactly one footer concession line fires. Exit 0 = the wording still matches the arithmetic; non-zero = a rule was broken — fix before shipping. Synthetic tiers on purpose: it checks the arithmetic, not the step-2 ranking heuristic. `--cap N` and `--ceiling N` retarget the run (defaults 15/3); the default parameters also assert the exact canonical numbers. The same input is then replayed under several `cap`/`ceiling` pairs — if X or the concession line never moves, the check exits 1, which is what catches numbers quietly drifting back into the code. Run it after ANY edit to the Slot Budget, the footer format — or to `cap`/`security_ceiling`. `--report PATH` writes a markdown report; the path must be inside the temp directory (`tempfile.gettempdir()`) only — cwd and other paths exit 2, symlinks and existing files are refused, and the file is created exclusively (never overwritten).
 
-`python3 scripts/feeds.py selftest` validates the feeds logic without network or a reader DB (exit 0 = config-list parsing and add/remove diffing still hold). Run it after ANY edit to `scripts/feeds.py`, `scripts/prep.py` (the auto-sync trigger), or the `feeds` block shape. A live sync check is `feeds.py sync` (dry, prints the plan) and `feeds.py list` (config vs reader); run both before shipping a new topic so a broken `feeds.feeds` entry never reaches a scan.
+`python3 scripts/feeds.py selftest` validates the feeds logic without network or a reader DB (exit 0 = config-list parsing and add/remove diffing still hold). Run it after ANY edit to `scripts/feeds.py`, `scripts/prep.py` / `scripts/prep_config.py` / `scripts/prep_validate.py` / `scripts/prep_input.py` (the auto-sync trigger and config/input rules), or the `feeds` block shape. A live sync check is `feeds.py sync` (dry, prints the plan) and `feeds.py list` (config vs reader); run both before shipping a new topic so a broken `feeds.feeds` entry never reaches a scan.
