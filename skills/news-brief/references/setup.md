@@ -102,9 +102,9 @@ the skill does not read feeds; it asks everything in one block and creates three
   and the schema has no key for a feed list (so `adapter: rss` is rejected with an explanation);
 - where to deliver.
 
-**Legacy profile (is there a `~/.hermes/news-interests.md`)?** Then do not copy the templates: import your own
-profile (§8). Without `config.yaml`, `prep.py` names the legacy files in its exit-2 message, and if you
-did lay a template down anyway, it warns that the template shadows the real profile.
+**Already have profile files elsewhere?** The skill reads only `$NEWS_DIGEST_HOME`. If your
+`interests.md` / `feedback.md` live in another directory, copy them into `$NEWS_DIGEST_HOME` yourself
+(§8) instead of copying the templates.
 
 The same thing by hand (from the skill directory, `$SKILL_DIR` from §1):
 
@@ -156,7 +156,7 @@ Exception for tests — explicit `--force-defaults`.
 | `quotas.<name>.max_slots` | int | — | ceiling for this quota in the final digest |
 | `quotas.arbiter` | str | `fx_over_security` | who takes the last shared slot; no other value is supported |
 | `quotas.niche` | map | none | OPTIONAL third quota, the sole owner of the 🟡+ tier; without it the tier does not appear |
-| `quotas.niche.seen_key` | str | `seen_issue_ids` | key in `state.json` so the same issue is not published twice; must match the key the agent writes to `state.json` (the legacy `seen_js_issues` is read as an alias) |
+| `quotas.niche.seen_key` | str | `seen_issue_ids` | key in `state.json` so the same issue is not published twice; must match the key the agent writes to `state.json` (the older `seen_js_issues` is read as an alias) |
 | `delivery.target` | str | `local` | `local` — save only; `origin` / `bot-chat` / `telegram:<id>` — push |
 | `labels.*` | map | the `en` set | every visible string: `fact`, `so_what`, `source`, `unverified`, `no_items`, `sections.{out_of_profile,recheck,proposals}`, `footer.{formula,cap_all_red,fx_took_last_slot,quota_cluster_cut}`. Read by the AGENT; the scripts only echo them and render nothing |
 
@@ -313,52 +313,29 @@ cronjob_manage action=create
 `prep.py` in system cron only prepares the input — selection, verification and the text are the agent's work
 (in Hermes cron it is the same run).
 
-## 8. Migrating from the old layout
+## 8. Moving files from an older layout
 
-The profile used to live directly in the Hermes home directory, and the scripts in `~/.hermes/scripts/`.
-Both layouts are compatible; nothing has to be rewritten.
-
-| Old | New | What to do |
-|---|---|---|
-| `~/.hermes/news-interests.md` | `$NEWS_DIGEST_HOME/interests.md` | copy (or leave it — see below) |
-| `~/.hermes/news-feedback.md` | `$NEWS_DIGEST_HOME/feedback.md` | copy |
-| `~/.hermes/cache/news-digest/input_*.json`, `<date>.md` | `$NEWS_DIGEST_HOME/cache/` | copy if you want the history |
-| `~/.hermes/cache/news-digest/state.json` | `$NEWS_DIGEST_HOME/cache/state.json` | copy so `seen_topics` is not lost |
-| `~/.hermes/scripts/news_digest_prep.py` / `news_digest_finish.py` | `scripts/prep.py` / `scripts/finish.py` | leave the old ones in place |
+The skill reads and writes **only** inside `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`,
+`feedback.md`, `cache/*`). It never reads, copies, or names files in any other directory — if older
+profile or history files sit elsewhere, copy them in yourself:
 
 ```bash
 mkdir -p "$NEWS_DIGEST_HOME/cache"
-cp ~/.hermes/news-interests.md "$NEWS_DIGEST_HOME/interests.md"
-cp ~/.hermes/news-feedback.md  "$NEWS_DIGEST_HOME/feedback.md"
-cp ~/.hermes/cache/news-digest/state.json "$NEWS_DIGEST_HOME/cache/" 2>/dev/null || true
+# replace the sources with your own older files if you have them
+cp /path/to/old/interests.md "$NEWS_DIGEST_HOME/interests.md"
+cp /path/to/old/feedback.md  "$NEWS_DIGEST_HOME/feedback.md"
+cp /path/to/old/cache/state.json "$NEWS_DIGEST_HOME/cache/" 2>/dev/null || true
 ```
 
 **One thing you will have to create: `config.yaml`.** Without it `prep.py` exits with code 2 and reads
-nothing — that is protection against someone else's profile, not a breakage. Without a config, `prep.py`
-does not touch the legacy files, but it does not rescue you either: in its exit-2 message it **names** the
-`~/.hermes/news-interests.md` and `~/.hermes/news-feedback.md` it found, so it is visible that the profile
-exists and has to be imported, not overwritten with a template.
+nothing — that is protection against someone else's profile, not a breakage. `config.yaml` is never
+imported automatically: copy `assets/config.example.yaml` and fill it in (§4, §5).
 
-**Init must not shadow a legacy profile with a template.** If, during init (or by hand per §4), you copy
-files from `assets/`, first check whether a real profile is already lying there: the `interests.md` template
-takes precedence over the legacy path, so the digest is then built from the stub persona `<…>` while the real
-profile sits beside it unread. The right move: `cp ~/.hermes/news-interests.md "$NEWS_DIGEST_HOME/interests.md"`
-instead of copying the template. If both files already exist, `prep.py` prints a warning that the new one
-overrides the legacy one — a signal to check the contents.
-
-**It works without copying too — but only for the default directory.** When `NEWS_DIGEST_HOME` is unset
-(default `~/.hermes/news-digest`), `prep.py` looks for `interests.md`/`feedback.md` there, and if they are
-absent it reads the legacy paths `~/.hermes/news-interests.md` and `~/.hermes/news-feedback.md`. So existing
-files keep working until the new ones are created; once you create the new ones, they take precedence.
-**An explicitly set, different `NEWS_DIGEST_HOME` is fully isolated**: the legacy paths are then not read,
-and the profile in `~/.hermes` does not exist for that run — if that is not what you wanted, copy the files
-(§8 above). The skill never modifies the original files or the old scripts.
-
-What is worth checking after migration:
-1. Numbers: `cap` used to live in the rules ("maximum 15"); now it is `cap` in `config.yaml`. A line carrying
-   a number in `feedback.md` is ignored (see `assets/feedback.example.md`).
-2. Sections: move the former names into `sections` if you want the same order.
-3. `state.json`: if the file has the legacy key `seen_js_issues`, it is read as `seen_issue_ids`.
+What is worth checking after moving files:
+1. Numbers: `cap`, `security_ceiling` and quotas live in `config.yaml` only. A line carrying a number in
+   `feedback.md` is ignored (see `assets/feedback.example.md`).
+2. Sections: list the section names you want, in order, in `sections`.
+3. `state.json`: if the file has the older key `seen_js_issues`, it is read as `seen_issue_ids`.
 4. A run: `prep.py` → digest → `finish.py`.
 
 ## 9. Post-install check
@@ -434,4 +411,5 @@ python3 $SKILL_DIR/scripts/feeds.py selftest          # no network, no DB
 - The script only ADDS. Removal is manual: drop it from the config and run `blogwatcher-cli remove "<name>" -y`.
 - **Hosts that refuse to serve a feed to a non-browser client** (verified): `link.springer.com/search.rss?...` → 303 `cookies_not_supported`; `www.nature.com/npj*.rss` → 303 to a cookie redirect; Wiley (`onlinelibrary.wiley.com/feed/...`) and SAGE (`journals.sagepub.com/rss/...`) → 403 Cloudflare; `pubmed.ncbi.nlm.nih.gov/?format=rss` → serves HTML; `connect.medrxiv.org/feed/...` → 404. For these topics pick an alternative.
 - **Feeds that work out of the box** (the neutral example above): `feeds.bbci.co.uk/news/world/rss.xml`, `feeds.arstechnica.com/arstechnica/index`, `news.ycombinator.com/rss`.
-- Check a new URL before adding it: `curl -sSL <url> | grep -c '<item\|<entry'` — zero means the feed does not work.
+- Check a new URL before adding it: open it with the agent's web tools (`web_extract`) — it must show
+  `<item>`/`<entry>` feed entries, not an HTML page; an HTML page means the URL is not a feed.

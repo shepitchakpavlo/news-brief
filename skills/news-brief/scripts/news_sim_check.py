@@ -235,9 +235,9 @@ rep = ["# news-brief simulation — report (no state change)", "",
        f"`--ceiling {CEIL}`. The numbers in the descriptions below are canonical (14/15, ceiling 3); "
        "with other parameters see the “Slots” block of each scenario — it always reflects the current run.", "",
        "Input: a synthetic set built into `news_sim_lib.py`; no data directory is read.", "",
-       "**State was not changed:** `bw read-all`/`bw send` were not called, cron/skills/news-feedback/news-interests "
-       "were not edited, nothing was written to `cache/news-digest/`, `state.json` was not created, "
-       "`news_digest_finish.py`/`news_digest_prep.py` were not run.", "",
+       "**State was not changed:** `bw read-all`/`bw send` were not called, cron jobs were not edited, "
+       "nothing was written outside the scratch directory, `state.json` was not created, "
+       "`finish.py`/`prep.py` were not run.", "",
        "## Simulation boundary (what exactly is modelled)", "",
        "1. **Tier distribution is synthetic.** The set in `news_sim_lib.py` is built to give the distributions "
        "needed for scenarios A/B/C (13/17/16 🔴, an FX candidate, 4 security items, slot shortage). Tiers, "

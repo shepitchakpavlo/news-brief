@@ -6,7 +6,7 @@ A Hermes Agent skill for a **personal news brief**: it clusters raw articles by 
 
 ## Permissions and side effects
 
-- **Env vars read**: `NEWS_DIGEST_HOME`, `NEWS_DIGEST_INPUT` only.
+- **Env vars read**: `NEWS_DIGEST_HOME`, `NEWS_DIGEST_INPUT` only (plus `PATH` to resolve the reader binary). No script imports an HTTP client; network access happens only through the agent's web tools.
 - **Files read/written**: only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`), plus the blogwatcher SQLite DB (read-only open).
 - **Subprocess**: the configured reader binary (`sources.bw_bin`, default `blogwatcher-cli`) via an argv list, no shell, validated as an executable file first.
 - **Declared tool scope**: `allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"` in `SKILL.md`.
@@ -17,7 +17,7 @@ A Hermes Agent skill for a **personal news brief**: it clusters raw articles by 
 - **Clusters by event, not by headline** — same entity + same number/date + same verb = one cluster, across languages.
 - **Four impact tiers** — 🔴 High, 🟡 Medium, 🟢 Trend, 🟣 Signal/Re-check, plus an optional 🟡+ niche level.
 - **Slot budget with quotas** — `cap` over all sections; a candidate-level FX/finance quota and a hard security ceiling (`security_ceiling`), with an explicit arbiter and three concession cases.
-- **Verification budget** — only the top `cap + 2` clusters get `web_extract`; a fallback ladder (direct HTTP → `web_search` → marked unverified) covers extraction failures.
+- **Verification budget** — only the top `cap + 2` clusters get `web_extract`; a fallback ladder (`web_search` on the exact headline + domain → marked unverified) covers extraction failures. No raw HTTP from Bash or scripts: network access goes only through the agent's web tools.
 - **Feedback rules** — `+` / `-` / `~` lines in `feedback.md` tune the profile; numbers live only in `config.yaml`.
 - **Feeds derived from topics** — `prep.py` auto-syncs RSS/Atom feeds for new topics into a `blogwatcher` reader (`sources.adapter: blogwatcher | none`).
 - **Self-check** — `scripts/news_sim_check.py` replays the three canonical slot-arithmetic scenarios; `scripts/feeds.py selftest` validates feed diffing.

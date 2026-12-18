@@ -33,8 +33,6 @@ except ImportError:  # pragma: no cover
     yaml = None
 
 DEFAULT_HOME = "~/.hermes/news-digest"
-LEGACY_DIR = "~/.hermes"  # where interests.md/feedback.md lived before v3
-LEGACY_FILES = {"interests": "news-interests.md", "feedback": "news-feedback.md"}
 # adapter is an enum, not a free string. Direct RSS/Atom feeds do not live here:
 # the rss-feeds skill reads them in topic/urls modes, because the schema has no key for them.
 ADAPTERS = ("blogwatcher", "none")
@@ -254,17 +252,6 @@ def validate_quotas(quotas) -> list:
     return e
 
 
-def legacy_note() -> str:
-    """A hint line if a pre-v3 profile sits in the default Hermes directory."""
-    hits = [f"{LEGACY_DIR}/{n}" for n in LEGACY_FILES.values()
-            if Path(LEGACY_DIR, n).expanduser().exists()]
-    if not hits:
-        return ""
-    return (f"prep: found an old profile {', '.join(hits)} — IF THIS IS YOUR previous profile, "
-            f"import it (cp) instead of the template from assets/; if you are new here — the profile is not yours, "
-            f"take the template (references/setup.md §4, §8)")
-
-
 def _executable(p) -> bool:
     """True only for an existing regular executable file."""
     try:
@@ -291,15 +278,14 @@ def resolve_bw(raw: str):
     return cand if _executable(cand) else None
 
 
-def read_text(p: Path, legacy: str = "") -> str:
-    """A file from the data directory; if missing — the legacy path (migration from the old directory)."""
-    for cand in (p, Path(legacy).expanduser() if legacy else None):
-        if cand and cand.exists():
-            try:
-                return cand.read_text(encoding="utf-8")
-            except Exception:  # noqa: BLE001
-                pass
-    return ""
+def read_text(p: Path) -> str:
+    """A file from the data directory; empty string when missing or unreadable."""
+    if not p.exists():
+        return ""
+    try:
+        return p.read_text(encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def main() -> int:
@@ -319,9 +305,6 @@ def main() -> int:
               f"from assets/config.example.yaml (references/setup.md §4).\n"
               f"prep: nothing read, state unchanged. For tests — --force-defaults",
               file=sys.stderr)
-        note = legacy_note()
-        if note:
-            print(note, file=sys.stderr)
         return 2
     cfg = load_config(home)
     if LOAD_ERRORS:
@@ -361,15 +344,6 @@ def main() -> int:
               f"nothing read, state unchanged", file=sys.stderr)
         return 2
     cfg["sources"]["bw_bin"] = str(bw) if bw else ""
-    # legacy files are read only for the default directory: another NEWS_DIGEST_HOME is isolated
-    legacy = home.expanduser().resolve() == Path(DEFAULT_HOME).expanduser().resolve()
-    if legacy:
-        for key, name in LEGACY_FILES.items():
-            own, old = home / f"{key}.md", Path(LEGACY_DIR, name).expanduser()
-            if own.exists() and old.exists():
-                print(f"prep: warning — {own} shadows legacy {old}; if it is a template "
-                      f"and not your profile, rewrite it from the legacy file (references/setup.md §8)",
-                      file=sys.stderr)
 
     if args.print_config:
         explicit = bool(cfg.get("_adapter_explicit"))   # before cleaning the service keys
@@ -455,10 +429,8 @@ def main() -> int:
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "unread_count": len(articles),
         "articles": articles,
-        "interests": read_text(home / "interests.md",
-                               f"{LEGACY_DIR}/news-interests.md" if legacy else ""),
-        "feedback": read_text(home / "feedback.md",
-                              f"{LEGACY_DIR}/news-feedback.md" if legacy else ""),
+        "interests": read_text(home / "interests.md"),
+        "feedback": read_text(home / "feedback.md"),
         "config": cfg,
     }
     day = args.date or date.today().isoformat()

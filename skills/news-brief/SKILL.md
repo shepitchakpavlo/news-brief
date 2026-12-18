@@ -1,7 +1,7 @@
 ---
 name: news-brief
 description: 'Use for news briefs: read, filter, tune; marks queue read.'
-version: 3.3.1
+version: 3.4.0
 author: Hermes
 license: MIT
 allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"
@@ -37,11 +37,13 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 
 User-authorised, scoped to the data directory the user's own init/install created:
 
-- **Environment**: reads `NEWS_DIGEST_HOME` and `NEWS_DIGEST_INPUT` only.
-- **Files**: reads/writes only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`), plus the reader SQLite DB at `sources.bw_db` (read-only open; its path default `~/.blogwatcher-cli/blogwatcher-cli.db`).
+- **Environment variables read**: `NEWS_DIGEST_HOME` (data directory) and `NEWS_DIGEST_INPUT` (optional input path for the simulation check); the scripts also resolve the reader binary on `PATH`. No other environment variable is read.
+- **Files**: reads/writes only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`), plus the reader SQLite DB at `sources.bw_db` (read-only open; its path default `~/.blogwatcher-cli/blogwatcher-cli.db`). Nothing outside `$NEWS_DIGEST_HOME` is read or written.
 - **Process**: invokes the configured feed-reader binary (`sources.bw_bin`, default `blogwatcher-cli`) as an argv list — no shell; the binary is validated as an existing executable file first.
-- **Network**: only through the agent's own `web_search` / `web_extract` tools, and only for URLs the run needs.
+- **Network**: only through the agent's own `web_search` / `web_extract` tools, and only for URLs the run needs. No script in this skill opens a network connection or imports an HTTP client.
 - **Nothing else**: no other files, no remote code, no background daemon. Files in `$NEWS_DIGEST_HOME` are created only on the user's explicit request during init inside the user's own data directory; **nothing runs on a schedule unless the user creates the scheduler job themselves**. See `references/setup.md`.
+
+Tool scope: `allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"` (frontmatter above).
 
 Data directory: `$NEWS_DIGEST_HOME`, default `~/.hermes/news-digest` (the directory name predates the `news-brief` rename and is kept for compatibility). Nothing in this file may hardcode another location.
 
@@ -62,7 +64,7 @@ Run this check FIRST, before any mode: does `$NEWS_DIGEST_HOME/config.yaml` exis
 **No config → mode `init`.** `scripts/prep.py` enforces this too: without `$NEWS_DIGEST_HOME/config.yaml` it exits 2, reads no DB, runs no `scan`. In init:
 1. Do NOT run selection, do NOT read feeds, do NOT touch `bw`.
 2. Ask everything in **one block** (never question by question): language; how many items (`cap`, default 15); **which sections, in which order** (these become `sections` — rename the example's five to the user's language/topics); which topics matter; which to exclude; **who the reader is** (role, country, work format, which decisions they need — fills the reader-profile block in `interests.md`); **article source: `blogwatcher` (installed? path to its binary), or `none`** — a user without a reader must pick `none`, never be left on `blogwatcher`; direct RSS/Atom feed URLs are not a source adapter: they are read in `topic`/`urls` through the `rss-feeds` skill; where to deliver.
-3. On the user's explicit request, write three files into the user's own `$NEWS_DIGEST_HOME` using `$SKILL_DIR/assets/config.example.yaml`, `$SKILL_DIR/assets/interests.example.md`, `$SKILL_DIR/assets/feedback.example.md` as templates filled from the answers: `config.yaml`, `interests.md`, `feedback.md`. Every placeholder in `interests.example.md` (`<…>`) must be replaced — no template persona ships. **If the legacy profile exists** (`~/.hermes/news-interests.md`, `~/.hermes/news-feedback.md`) and `$NEWS_DIGEST_HOME` is the default, import it (`cp`, `references/setup.md §8`) instead of the template — never leave the real profile shadowed by a template persona; `prep.py` prints a reminder naming the legacy files.
+3. On the user's explicit request, write three files into the user's own `$NEWS_DIGEST_HOME` using `$SKILL_DIR/assets/config.example.yaml`, `$SKILL_DIR/assets/interests.example.md`, `$SKILL_DIR/assets/feedback.example.md` as templates filled from the answers: `config.yaml`, `interests.md`, `feedback.md`. Every placeholder in `interests.example.md` (`<…>`) must be replaced — no template persona ships. If the user already has an older profile file elsewhere, they can copy it into `$NEWS_DIGEST_HOME` as `interests.md` / `feedback.md` themselves (`references/setup.md §8`); the skill reads only `$NEWS_DIGEST_HOME` and never touches other directories.
 4. Show a short summary of what was created and offer the first run: `python3 $SKILL_DIR/scripts/prep.py` (then the pipeline below).
 
 These files are plain files in the user's data directory, written only when the user asks for init; no session memory or external state is touched. Re-init only on an explicit "re-initialise" request — never silently overwrite an existing config. Nothing is scheduled by the skill: a scheduler job exists only if the user creates it themselves (details, keys and optional scheduler wiring: `references/setup.md`).
@@ -105,7 +107,7 @@ Paths: `$NEWS_DIGEST_HOME/config.yaml`, `interests.md`, `feedback.md`, `cache/in
 Feeds are not configured by hand and never by the user: they are a *consequence* of the topic list. `config.yaml` holds `feeds.feeds` — a list of `{name, url, topic}` where `url` is the RSS/Atom URL itself — and `scripts/feeds.py` makes the reader match that list.
 
 - **The user never runs the sync.** `prep.py` calls `feeds.py` itself before `scan` whenever the fingerprint of `interests.md` + `feeds.feeds` changed since the last sync (`cache/feeds_state.json`). Unchanged topics → silence; new topic → the missing feeds are added and picked up by the same `scan`. `feeds.auto_sync: false` disables this.
-- **When the topic list changes, the agent does three things in one pass**: (1) add feeds for each NEW topic to `feeds.feeds`, one line per source with its `topic` tag; (2) check every new URL actually serves a feed (`curl -sSL <url> | grep -c '<item\\|<entry'` must be > 0) — a broken URL silently produces an empty source, worse than a missing one; (3) run `scripts/feeds.py sync --apply` and then `scripts/prep.py`.
+- **When the topic list changes, the agent does three things in one pass**: (1) add feeds for each NEW topic to `feeds.feeds`, one line per source with its `topic` tag; (2) check every new URL actually serves a feed by opening it with the agent's web tools (`web_extract` must show `<item>`/`<entry>` feed entries, not an HTML page) — a broken URL silently produces an empty source, worse than a missing one; (3) run `scripts/feeds.py sync --apply` and then `scripts/prep.py`.
 - **Removal needs the user's word.** `feeds.py` only ever ADDS. To drop a feed, remove it from `feeds.feeds` and run `blogwatcher-cli remove "<name>" -y` explicitly — never as a side effect of a topic edit.
 - **Prefer primary research over aggregators** when both exist: journal/publisher RSS, research-desk feeds, then general science press. Political news feeds stay as they are — this block is about topic coverage, not about replacing the base set.
 - **Some hosts refuse non-browser clients** (HTTP 303 to a cookie notice, `cookies_not_supported`, 403 Cloudflare). Those feeds are useless in the reader: pick another source for the same topic instead of retrying. Known offenders are listed in `references/setup.md §12`.
@@ -141,9 +143,9 @@ Never call `web_extract` blindly on every unread article.
    - **Tie-break inside one tier**: (a) impact on the user's money / work / safety, (b) freshness (newer first), (c) number of independent sources. Money-type changes (rates, tariffs, salaries, law) outrank a one-off event of the same tier.
    - **Deterministic ranked order**: sort every cluster by tier (🔴 → 🟡+ → 🟡 → `🧪`/`🔁` → 🟢), then apply the tie-break. Two different numbers, never interchangeable: **"top"** = the first `cap` clusters of THIS order — a RANKING boundary, not the published list (after the step-4 cuts and refill, fewer of them, or clusters pulled later, may occupy the slots); **verification candidates** = `cap + 2` of THIS order = "top" plus the 2 highest-ranked borderline clusters.
 3. **Verify finalists**: `web_extract` (batches of ≤ 5 URLs) ONLY on the `cap + 2` verification candidates — nothing beyond that; borderline ambiguous-headline items count INSIDE `cap + 2`, never in addition. Sole exception: the step-4 refill item — verified **one item per freed slot**, so up to as many extra verifications as there were freed slots, each one only when its slot is actually being filled, never speculatively. The headline must match the body: if the body contradicts it (wrong actor, dropped qualifier, narrower claim), rewrite the headline to the body's fact or drop the item.
-   - **Fallback ladder when `web_extract` fails or returns boilerplate** (error on all URLs, 2 failed attempts, or the extracted text is the site's nav menu rather than the story): **(1) direct HTTP** — fetch the same canonical URL with stdlib `urllib.request`, read the body from JSON-LD `articleBody` or `og:description`/`og:title`; only canonical URLs that already passed the source check, never redirects or mirrors; **(2) `web_search`** with the exact headline + domain — the snippet then counts as the body; **(3) still unconfirmed** → keep the impact tier from step 2 (the badge reflects impact, not confidence — it is NOT lowered), mark the item with `labels.unverified` right after the badge, and never write a categorical `labels.fact` — phrase it as "per the source …".
+   - **Fallback ladder when `web_extract` fails or returns boilerplate** (error on all URLs, 2 failed attempts, or the extracted text is the site's nav menu rather than the story): **(1) `web_search`** with the exact headline + domain — the snippet then counts as the body; **(2) still unconfirmed** → keep the impact tier from step 2 (the badge reflects impact, not confidence — it is NOT lowered), mark the item with `labels.unverified` right after the badge, and never write a categorical `labels.fact` — phrase it as "per the source …". Never fetch a URL with raw HTTP from Bash or scripts.
    - Drop anything whose body contradicts the headline beyond repair, or lacks substance.
-   - **Ukrainian news CMS pages** (`epravda.com.ua`, `pravda.com.ua`, `bbc.com/ukrainian`): `web_extract` succeeds but returns the section-menu boilerplate ("All sections…", "Sections…") as the top of the body, not the lede. Detect it — the extracted text starts with a menu, not the story's first fact — and read the lede from JSON-LD `articleBody` / `og:description` or `web_search` the exact headline + domain; never paste the nav block into `labels.fact`.
+   - **Ukrainian news CMS pages** (`epravda.com.ua`, `pravda.com.ua`, `bbc.com/ukrainian`): `web_extract` succeeds but returns the section-menu boilerplate ("All sections…", "Sections…") as the top of the body, not the lede. Detect it — the extracted text starts with a menu, not the story's first fact — and get the lede from a `web_search` for the exact headline + domain (the snippet counts as the body; if still unconfirmed, mark `labels.unverified`); never paste the nav block into `labels.fact`.
 4. **Trim to cap**: apply the Slot Budget below, then cut to `cap` (unless an inline override).
 
 ## Slot Budget
@@ -178,7 +180,7 @@ Numbers below are read once from `config.yaml` (`cap`, `security_ceiling`, `quot
     ⏱ YYYY-MM-DD · 🔗 [<labels.source>](URL)
     **<labels.so_what>** 1–2 sentences of concrete consequences (for the reader, companies, the country).
   ```
-  If the body is unconfirmed (fallback ladder step 3, item (3)) — same layout with `labels.unverified` right after the badge and no categorical `labels.fact`:
+  If the body is unconfirmed (fallback ladder item (2)) — same layout with `labels.unverified` right after the badge and no categorical `labels.fact`:
   ```markdown
   - 🔴 **<lead>** <labels.unverified> — per the source: 1–2 sentences, understandable without context.
     ⏱ YYYY-MM-DD · 🔗 [<labels.source>](URL)
@@ -222,7 +224,7 @@ In the same step (after delivery + read-all, never before) write the cross-run s
   "laws_empty_streak": 0
 }
 ```
-`seen_topics` is the ONE dedup rule for `🔁`: a topic inside the window (last 5) is not republished — no second "not twice in a row" rule, no `last_recheck_topic` field; keep the window at 5 so an old topic can come back. `seen_issue_ids` stops the niche quota from re-publishing a covered issue (the legacy key `seen_js_issues` is read as `seen_issue_ids` when the new key is absent). `laws_empty_streak` counts consecutive runs with the FIRST configured section empty: +1 when empty, reset to 0 when something is published; at 3 → a line in the proposals section. The name is a legacy of the original profile — it means "the first section", not "laws", so a renamed first section uses the same counter.
+`seen_topics` is the ONE dedup rule for `🔁`: a topic inside the window (last 5) is not republished — no second "not twice in a row" rule, no `last_recheck_topic` field; keep the window at 5 so an old topic can come back. `seen_issue_ids` stops the niche quota from re-publishing a covered issue (the older key `seen_js_issues` is read as `seen_issue_ids` when the new key is absent). `laws_empty_streak` counts consecutive runs with the FIRST configured section empty: +1 when empty, reset to 0 when something is published; at 3 → a line in the proposals section. The name comes from the original profile — it means "the first section", not "laws", so a renamed first section uses the same counter.
 
 ## Tuning
 
