@@ -1,12 +1,14 @@
 """Simulated article set for the news-brief slot-arithmetic check (read-only, no state writes)."""
-import json, os, sys
+import json, sys
 from pathlib import Path
+
+from reader_env import env_home, env_input
 
 # Sample headlines: take the first available input from the data directory, no hardcoded date.
 # No file — the synthetic headlines below work (no dates and no author paths).
-_HOME = Path(os.environ.get("NEWS_DIGEST_HOME") or "~/.hermes/news-digest").expanduser()
+_HOME = Path(env_home() or "~/.hermes/news-digest").expanduser()
 _INPUTS = sorted((_HOME / "cache").glob("input_*.json")) if (_HOME / "cache").is_dir() else []
-INPUT = os.environ.get("NEWS_DIGEST_INPUT") or (str(_INPUTS[-1]) if _INPUTS else "")
+INPUT = env_input() or (str(_INPUTS[-1]) if _INPUTS else "")
 try:
     ART = json.load(open(INPUT, encoding="utf-8"))["articles"] if INPUT else []
 except Exception:  # noqa: BLE001

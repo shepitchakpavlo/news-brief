@@ -1,7 +1,7 @@
 ---
 name: news-brief
 description: 'Use for news briefs: read, filter, tune; marks queue read.'
-version: 3.6.1
+version: 3.6.2
 author: Hermes
 license: MIT
 allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"
@@ -49,6 +49,7 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 - `scripts/prep_input.py` — read-only reader DB query and input JSON assembly for `prep.py`.
 - `scripts/finish.py` — archives the digest, guarded `read-all`.
 - `scripts/feeds.py` — adds missing feeds from config (`list`/`sync`/`selftest`).
+- `scripts/reader_env.py` — reads `NEWS_DIGEST_HOME` / `NEWS_DIGEST_INPUT` for the scripts.
 - `scripts/news_sim_lib.py` — synthetic article set for the arithmetic self-check.
 - `scripts/news_sim_check.py` — replays the slot-budget scenarios (read-only check).
 
@@ -57,7 +58,7 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 User-authorised, scoped to the data directory the user's own init/install created:
 
 - **Environment variables read**: `NEWS_DIGEST_HOME` (data directory), `NEWS_DIGEST_INPUT` (optional input path for the simulation check) and `PATH` (reader binary lookup); declared under `metadata.hermes.permissions` above. No other environment variable is read.
-- **Files**: reads/writes only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`), plus the reader SQLite DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`), which is opened read-only (`mode=ro`) for the unread count and article read — read access to that DB path is declared under `metadata.hermes.permissions.read` above. Nothing else outside `$NEWS_DIGEST_HOME` is read or written (the optional `--report` of the self-check writes only inside the temp directory).
+- **Files**: reads/writes under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`); additionally opens the reader SQLite DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts and article reads, and the invoked reader binary (`scan`/`add`/`read-all`) can modify that DB — read access to that path is declared under `metadata.hermes.permissions.read` above. Nothing else outside `$NEWS_DIGEST_HOME` is read or written (the optional `--report` of the self-check writes only inside the temp directory).
 - **Process**: invokes the configured feed-reader binary (`sources.bw_bin`, default `blogwatcher-cli`) as an argv list — no shell; the binary is validated as an existing executable file first.
 - **Network**: only through the agent's own `web_search` / `web_extract` tools, and only for URLs the run needs. No script in this skill opens a network connection or imports an HTTP client.
 - **Nothing else**: no other files, no remote code, no background daemon. Files in `$NEWS_DIGEST_HOME` are created only on the user's explicit request during init inside the user's own data directory; **nothing runs on a schedule unless the user creates the scheduler job themselves**. See `references/setup.md`.
@@ -83,7 +84,7 @@ Run this check FIRST, before any mode: does `$NEWS_DIGEST_HOME/config.yaml` exis
 **No config → mode `init`.** `scripts/prep.py` enforces this too: without `$NEWS_DIGEST_HOME/config.yaml` it exits 2, reads no DB, runs no `scan`. In init:
 1. Do NOT run selection, do NOT read feeds, do NOT touch `bw`.
 2. Ask everything in **one block** (never question by question): language; how many items (`cap`, default 15); **which sections, in which order** (these become `sections` — rename the example's five to the user's language/topics); which topics matter; which to exclude; **who the reader is** (role, country, work format, which decisions they need — fills the reader-profile block in `interests.md`); **article source: `blogwatcher` (installed? path to its binary), or `none`** — a user without a reader must pick `none`, never be left on `blogwatcher`; direct RSS/Atom feed URLs are not a source adapter: they are read in `topic`/`urls` through the `rss-feeds` skill; where to deliver.
-3. On the user's explicit request, write three files into the user's own `$NEWS_DIGEST_HOME` using `$SKILL_DIR/assets/config.example.yaml`, `$SKILL_DIR/assets/interests.example.md`, `$SKILL_DIR/assets/feedback.example.md` as templates filled from the answers: `config.yaml`, `interests.md`, `feedback.md`. Every placeholder in `interests.example.md` (`<…>`) must be replaced — no template persona ships. If the user already has an older profile file elsewhere, they can copy it into `$NEWS_DIGEST_HOME` as `interests.md` / `feedback.md` themselves (`references/setup.md §8`); the skill reads only `$NEWS_DIGEST_HOME` and never touches other directories.
+3. On the user's explicit request, write three files into the user's own `$NEWS_DIGEST_HOME` using `$SKILL_DIR/assets/config.example.yaml`, `$SKILL_DIR/assets/interests.example.md`, `$SKILL_DIR/assets/feedback.example.md` as templates filled from the answers: `config.yaml`, `interests.md`, `feedback.md`. Every placeholder in `interests.example.md` (`<…>`) must be replaced — no template persona ships. If the user already has an older profile file elsewhere, they can copy it into `$NEWS_DIGEST_HOME` as `interests.md` / `feedback.md` themselves (`references/setup.md §8`); the skill reads profile files only from `$NEWS_DIGEST_HOME` and never copies from other directories.
 4. Show a short summary of what was created and offer the first run: `python3 $SKILL_DIR/scripts/prep.py` (then the pipeline below).
 
 These files are plain files in the user's data directory, written only when the user asks for init; no session memory or external state is touched. Re-init only on an explicit "re-initialise" request — never silently overwrite an existing config. Nothing is scheduled by the skill: a scheduler job exists only if the user creates it themselves (details, keys and optional scheduler wiring: `references/setup.md`).

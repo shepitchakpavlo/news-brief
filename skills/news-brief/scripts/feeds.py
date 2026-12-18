@@ -22,6 +22,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from reader_env import env_home
+
 try:
     import yaml
 except ImportError:  # pragma: no cover
@@ -30,11 +32,10 @@ except ImportError:  # pragma: no cover
 DEFAULT_HOME = "~/.hermes/news-digest"
 DEFAULT_DB = "~/.blogwatcher-cli/blogwatcher-cli.db"
 STATE = "feeds_state.json"
-ENV_HOME = os.environ.get("NEWS_DIGEST_HOME")     # read once at import, outside the sync path
 
 
 def home_dir(override: str | None = None) -> Path:
-    return Path(override or ENV_HOME or DEFAULT_HOME).expanduser()
+    return Path(override or env_home() or DEFAULT_HOME).expanduser()
 
 
 def load(home: Path) -> dict:

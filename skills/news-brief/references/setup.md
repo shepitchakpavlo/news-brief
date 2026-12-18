@@ -115,7 +115,7 @@ the skill does not read feeds; it asks everything in one block and creates three
   and the schema has no key for a feed list (so `adapter: rss` is rejected with an explanation);
 - where to deliver.
 
-**Already have profile files elsewhere?** The skill reads only `$NEWS_DIGEST_HOME`. If your
+**Already have profile files elsewhere?** The skill reads profile files only from `$NEWS_DIGEST_HOME` (the reader DB is separate — §8). If your
 `interests.md` / `feedback.md` live in another directory, copy them into `$NEWS_DIGEST_HOME` yourself
 (§8) instead of copying the templates.
 
@@ -265,8 +265,9 @@ quotas:
 Every call runs from the skill directory (`cd "$SKILL_DIR"`, §1); relative `scripts/…` paths do not work outside it.
 
 `scripts/prep.py` imports the shipped helper modules `scripts/prep_config.py` (load/merge),
-`scripts/prep_validate.py` (validation) and `scripts/prep_input.py` (reader DB + input JSON) —
-keep all four together in the skill directory; the CLI flags below are unchanged.
+`scripts/prep_validate.py` (validation), `scripts/prep_input.py` (reader DB + input JSON)
+and `scripts/reader_env.py` (environment reads) — keep all five together in the skill
+directory; the CLI flags below are unchanged.
 
 ```bash
 python3 scripts/prep.py --help
@@ -332,9 +333,14 @@ cronjob_manage action=create
 
 ## 8. Moving files from an older layout
 
-The skill reads and writes **only** inside `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`,
-`feedback.md`, `cache/*`). It never reads, copies, or names files in any other directory — if older
-profile or history files sit elsewhere, copy them in yourself:
+The skill reads and writes under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`,
+`feedback.md`, `cache/*`). Additionally it opens the reader SQLite DB at `sources.bw_db`
+(default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts and
+article reads, and invokes the configured reader binary (`sources.bw_bin`, default
+`blogwatcher-cli`) via an argv list without a shell — that binary's `scan`, `add` and
+`read-all` can modify the same DB, so point `bw_db` at a dedicated database if you need
+isolation. Nothing else outside `$NEWS_DIGEST_HOME` is read or written. If older profile or
+history files sit elsewhere, copy them in yourself:
 
 ```bash
 mkdir -p "$NEWS_DIGEST_HOME/cache"
@@ -399,7 +405,7 @@ The scripts read `language`/`labels` but never render digest text; their own std
 - **`bw_db` is passed explicitly by the scripts** (`blogwatcher-cli --db PATH scan` and `... read-all --yes`). Previously `scan` went to the default DB while a different one was read — the queue was never cleared.
 - **Freshness is enforced by `finish.py`**, not by the agent: a stale input is neither archived nor marked read. The threshold is `freshness_hours`; the exit code is **3** (separate from 0/1/2) so that cron/watchdog can tell "digest not delivered" from a normal run. When there is no input at all (`topic`/`urls`, or `adapter: none` without `prep.py`), the check does not apply and the archive is written.
 - **`--date`** in both scripts sets the archive name and expects `cache/input_<date>.json`; a custom `--date` without the matching input silently disables `read-all`.
-- **The scripts speak English** regardless of `language`: `language`/`labels` control the digest text (written by the agent), not the scripts' stderr.
+- **Script messages**: stderr diagnostics from the scripts are plain English; `language`/`labels` control the digest text written by the agent.
 - **`quotas.*.pattern` must be in the language of your feeds.** The template carries English substrings; with `language: uk` `prep.py` warns that the quotas are idling.
 - **Switching `none` → `blogwatcher`**: write `sources.adapter: blogwatcher` and `sources.bw_bin` (or leave it empty for PATH) — nothing else changes, `interests.md`/`feedback.md` stay the same.
 - **`digest` without a reader**: `prep.py` produces an empty input, so the agent collects the articles itself (`web_search`, `rss-feeds`, links handed over) and no footer is printed.

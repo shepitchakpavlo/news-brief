@@ -6,9 +6,10 @@ unknown key → warning, wrong type/range → validate() returns errors.
 from __future__ import annotations
 
 import json
-import os
 import sys
 from pathlib import Path
+
+from reader_env import env_home
 
 try:  # PyYAML is required whenever config.yaml exists (fail closed in load_config)
     import yaml
@@ -41,7 +42,7 @@ LOAD_ERRORS: list = []                   # file-level errors (does not parse / n
 
 
 def home_dir(override: str = None) -> Path:
-    raw = override or os.environ.get("NEWS_DIGEST_HOME") or DEFAULT_HOME
+    raw = override or env_home() or DEFAULT_HOME
     return Path(raw).expanduser()
 
 

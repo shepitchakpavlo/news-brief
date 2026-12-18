@@ -29,6 +29,8 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from reader_env import env_home
+
 try:  # PyYAML is optional: without it — the default path to bw
     import yaml
 except ImportError:  # pragma: no cover
@@ -38,7 +40,7 @@ DEFAULT_HOME = "~/.hermes/news-digest"
 
 
 def home_dir(override: str = None) -> Path:
-    raw = override or os.environ.get("NEWS_DIGEST_HOME") or DEFAULT_HOME
+    raw = override or env_home() or DEFAULT_HOME
     return Path(raw).expanduser()
 
 
