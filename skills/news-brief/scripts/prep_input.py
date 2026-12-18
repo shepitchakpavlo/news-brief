@@ -50,10 +50,10 @@ def fetch_unread(db: Path) -> list[dict]:
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     rows = con.execute(
-        "SELECT a.title, a.url, a.published_date, a.categories, b.name AS blog "
+        "SELECT a.id, a.title, a.url, a.published_date, a.categories, b.name AS blog "
         "FROM articles a JOIN blogs b ON b.id = a.blog_id "
         "WHERE COALESCE(a.is_read, 0) = 0 ORDER BY a.published_date DESC").fetchall()
-    return [{"blog": r["blog"], "category": "", "title": r["title"],
+    return [{"id": r["id"], "blog": r["blog"], "category": "", "title": r["title"],
              "url": r["url"], "published": str(r["published_date"] or "")[:10],
              "tags": (r["categories"] + " ") if r["categories"] else ""}
             for r in rows]

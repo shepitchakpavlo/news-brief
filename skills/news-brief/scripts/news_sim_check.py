@@ -264,7 +264,7 @@ rep = ["# news-brief simulation — report (no state change)", "",
        f"`--ceiling {CEIL}`. The numbers in the descriptions below are canonical (14/15, ceiling 3); "
        "with other parameters see the “Slots” block of each scenario — it always reflects the current run.", "",
        "Input: a synthetic set built into `news_sim_lib.py`; no data directory is read.", "",
-       "**State was not changed:** `bw read-all`/`bw send` were not called, cron jobs were not edited, "
+       "**State was not changed:** the reader's `read`/`send` verbs were not called, cron jobs were not edited, "
        "nothing was written outside the scratch directory, `state.json` was not created, "
        "`finish.py`/`prep.py` were not run.", "",
        "## Simulation boundary (what exactly is modelled)", "",

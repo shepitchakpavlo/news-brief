@@ -1,7 +1,7 @@
 ---
 name: news-brief
-description: 'Use for news briefs: read, filter, tune; marks queue read.'
-version: 3.6.2
+description: 'Use for news briefs: read, filter, tune; marks cited items read.'
+version: 3.7.0
 author: Hermes
 license: MIT
 allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"
@@ -27,7 +27,7 @@ metadata:
 
 Read, cluster, verify, and format a news brief from tracked feeds, direct RSS/Atom URLs, web search, or user-supplied links. **No personal data lives in this skill**: the profile, the rules, the numbers and the paths come from the user's data directory, resolved below.
 
-**Disclosure — queue effect**: after a `digest` is delivered, `scripts/finish.py` archives it and (by default) runs the reader's `read-all --yes`, marking the entire reader queue read — not only the briefed items. Pass `--no-read-all` to archive without marking anything read; the guard in `finish.py` skips `read-all` in every other mode or when the queue changed since input.
+**Disclosure — per-article read state**: after a `digest` is delivered, `scripts/finish.py` archives it and (by default) marks ONLY the input articles actually cited in the brief as read — one reader `read <id>` call per article id, checked against the input's ids and still unread on one DB handle; newer articles that arrived after `prep.py` are never touched. No bulk `read-all` is ever issued. Pass `--no-read-all` to archive without marking anything read; the guard in `finish.py` skips marking in every other mode or when the brief cites none of the input's article ids.
 
 ## Bundled files
 
@@ -47,7 +47,7 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 - `scripts/prep_config.py` — config loading, defaults and merge rules for `prep.py`.
 - `scripts/prep_validate.py` — config type/range validation for `prep.py`.
 - `scripts/prep_input.py` — read-only reader DB query and input JSON assembly for `prep.py`.
-- `scripts/finish.py` — archives the digest, guarded `read-all`.
+- `scripts/finish.py` — archives the digest, marks the brief's articles read by input id.
 - `scripts/feeds.py` — adds missing feeds from config (`list`/`sync`/`selftest`).
 - `scripts/reader_env.py` — reads `NEWS_DIGEST_HOME` / `NEWS_DIGEST_INPUT` for the scripts.
 - `scripts/news_sim_lib.py` — synthetic article set for the arithmetic self-check.
@@ -58,7 +58,7 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 User-authorised, scoped to the data directory the user's own init/install created:
 
 - **Environment variables read**: `NEWS_DIGEST_HOME` (data directory), `NEWS_DIGEST_INPUT` (optional input path for the simulation check) and `PATH` (reader binary lookup); declared under `metadata.hermes.permissions` above. No other environment variable is read.
-- **Files**: reads/writes under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`); additionally opens the reader SQLite DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts and article reads, and the invoked reader binary (`scan`/`add`/`read-all`) can modify that DB — read access to that path is declared under `metadata.hermes.permissions.read` above. Nothing else outside `$NEWS_DIGEST_HOME` is read or written (the optional `--report` of the self-check writes only inside the temp directory).
+- **Files**: reads/writes under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`); additionally opens the reader SQLite DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts and article reads, and the invoked reader binary (`scan`/`add`/`read`) can modify that DB — read access to that path is declared under `metadata.hermes.permissions.read` above. Nothing else outside `$NEWS_DIGEST_HOME` is read or written (the optional `--report` of the self-check writes only inside the temp directory).
 - **Process**: invokes the configured feed-reader binary (`sources.bw_bin`, default `blogwatcher-cli`) as an argv list — no shell; the binary is validated as an existing executable file first.
 - **Network**: only through the agent's own `web_search` / `web_extract` tools, and only for URLs the run needs. No script in this skill opens a network connection or imports an HTTP client.
 - **Nothing else**: no other files, no remote code, no background daemon. Files in `$NEWS_DIGEST_HOME` are created only on the user's explicit request during init inside the user's own data directory; **nothing runs on a schedule unless the user creates the scheduler job themselves**. See `references/setup.md`.
@@ -138,27 +138,22 @@ Normative rules: `references/output-format.md` — read it before writing the br
 
 ## Finalizing
 
-**Precondition — run FIRST, before any delivery or archive command**: check `generated_at` in `$NEWS_DIGEST_HOME/cache/input_YYYY-MM-DD.json` — the single freshness criterion. If `generated_at` is older than `freshness_hours`, stop and ask for confirmation before publishing, archiving or marking anything read. `generated_at` is UTC and the threshold is an interval, so a timezone offset alone never makes the input stale: subtract `generated_at` from the current UTC time, never compare strings with local time. **`finish.py` enforces this itself** and exits **3** (archive not written, `read-all` not run, message on stderr) so a cron wrapper can tell a lost brief from a normal run; the freshness check does not apply when there is no input at all (`topic`/`urls`, or `adapter: none` with no `prep.py`) — then the archive is written normally. With `adapter: none` there is no read state, but `state.json` is still written after delivery (`seen_topics`, `laws_empty_streak`; `seen_issue_ids` stays `[]`), because the `🔁` dedup window and the first-section counter do not depend on a reader.
+**Precondition — run FIRST, before any delivery or archive command**: check `generated_at` in `$NEWS_DIGEST_HOME/cache/input_YYYY-MM-DD.json` — the single freshness criterion. If `generated_at` is older than `freshness_hours`, stop and ask for confirmation before publishing, archiving or marking anything read. `generated_at` is UTC and the threshold is an interval, so a timezone offset alone never makes the input stale: subtract `generated_at` from the current UTC time, never compare strings with local time. **`finish.py` enforces this itself** and exits **3** (archive not written, nothing marked read, message on stderr) so a cron wrapper can tell a lost brief from a normal run; the freshness check does not apply when there is no input at all (`topic`/`urls`, or `adapter: none` with no `prep.py`) — then the archive is written normally. With `adapter: none` there is no read state, but `state.json` is still written after delivery (`seen_topics`, `laws_empty_streak`; `seen_issue_ids` stays `[]`), because the `🔁` dedup window and the first-section counter do not depend on a reader.
 
 **Delivery target** — never guessed: in an interactive session it is the assistant's reply in the current channel; on a schedule it is `delivery.target` (`local` = stored only; `origin` / `bot-chat` / `telegram:<id>` = pushed). Never push into another job's chat; the feed reader has no `send` verb — do not invent one.
 
-**Order is fixed: deliver → archive + read-all → state.**
+**Order is fixed: deliver → archive + mark briefed articles read → state.**
 
-Then — only if the run is not stale and the unread count still matches the input — archive and mark articles read in one step:
+Then — only if the run is not stale — archive and mark the briefed articles read in one step:
 ```bash
 # the brief lives in the session scratch dir at an explicit path (not $TMPDIR, not /tmp)
 python3 $SKILL_DIR/scripts/finish.py --file <session scratch>/news_digest.md
-# archive only, skip marking read: --no-read-all
+# archive only, mark nothing read: --no-read-all
 python3 $SKILL_DIR/scripts/finish.py --file <session scratch>/news_digest.md --no-read-all
 ```
-**Scope guard before `read-all`** — it marks EVERY unread article read, not only the briefed ones. Compare the live unread count against the input's `unread_count` first (db path = `sources.bw_db`):
-```bash
-sqlite3 -readonly "$(python3 $SKILL_DIR/scripts/prep.py --print-config | python3 -c 'import json,sys;print(json.load(sys.stdin)["sources"]["bw_db"])')" \
-  "SELECT COUNT(*) FROM articles WHERE is_read=0;"
-```
-If they differ, articles arrived after the input was built and `read-all` would silently swallow them — archive with `--no-read-all` and let the next run pick them up. **`finish.py` enforces this itself**: it skips `read-all` (archive still written, exit 0, one reason line on stderr) when the adapter is not `blogwatcher`, when `cache/input_<date>.json` is missing or has no `unread_count`, when the brief has no `- ` items, when the input carries no article URLs or the brief cites none of the input's article URLs (so an unrelated brief cannot clear the queue), or when the live unread count differs from `input.unread_count`. The manual check below is for deciding BEFORE delivery; the script does not take your word for it. Never mark read before delivery: if the run fails mid-way, unread items would be lost. Skip `read-all` in `topic` and `urls` modes. With `sources.adapter: none` there is no read state to mutate, so a `digest` run there also skips `read-all` and **omits the footer** (the footer counts clusters from a reader input; with none there is no Y to report).
+**Per-article marking (no bulk `read-all`)** — `finish.py` never marks the whole queue. It takes the article ids from `cache/input_<date>.json` whose URLs are cited in the brief, re-checks on one DB handle that those ids are still unread (`SELECT id FROM articles WHERE is_read=0 AND id IN (...)`), and calls `blogwatcher-cli --db DB read <id>` only for that intersection; newly arrived articles are never touched. It skips marking (archive still written, exit 0, one `read skipped: <reason>` line on stderr) when the adapter is not `blogwatcher`, `cache/input_<date>.json` is missing, the brief has no `- ` items, the input carries no article URLs or the brief cites none of them, the input has articles without an integer `id` (older input format), or the unread set cannot be read. A failed `read` does not stop the remaining ids; the summary line `read: N marked, M skipped (already read or gone), K failed` goes to stdout and the exit code is 1 only if any `read` call failed. Never mark read before delivery: if the run fails mid-way, unread items would be lost. Skip marking in `topic` and `urls` modes. With `sources.adapter: none` there is no read state to mutate, so a `digest` run there also skips marking and **omits the footer** (the footer counts clusters from a reader input; with none there is no Y to report).
 
-In the same step (after delivery + read-all, never before) write the cross-run state the `🔁`, niche-quota and first-section rules read — `$NEWS_DIGEST_HOME/cache/state.json`, created if missing:
+In the same step (after delivery + marking read, never before) write the cross-run state the `🔁`, niche-quota and first-section rules read — `$NEWS_DIGEST_HOME/cache/state.json`, created if missing:
 ```json
 {
   "seen_topics": ["<topic keys of the last 5 🔁 items, newest first>"],
@@ -174,7 +169,7 @@ In the same step (after delivery + read-all, never before) write the cross-run s
 - **Numbers / language / sections**: edit `$NEWS_DIGEST_HOME/config.yaml`, never this file.
 - **Scheduler**: the job's prompt REPLACES wholesale on update — always pass the complete prompt text, and omit fields you do not mean to change. Keep durable rules in BOTH the job prompt and `feedback.md`, then verify by reading the job definition back.
 - **Recover past runs**: an injected "previous run's output" may be truncated. Read the full delivery from the scheduler's output directory (`<timestamp>.md`, the response section; failed runs end with an error section).
-- **Same-day repeat runs**: the reader only shows articles arriving after the last `read-all`. Present as a top-up, or merge with the earlier `<timestamp>.md` when a combined view is requested.
+- **Same-day repeat runs**: the reader only shows articles arriving after the last brief's articles were marked read. Present as a top-up, or merge with the earlier `<timestamp>.md` when a combined view is requested.
 
 ## Self-check
 

@@ -1,21 +1,28 @@
 #!/usr/bin/env python3
 """finish.py — deterministic post-step of the digest (ported version).
 
-Archives the finished markdown digest and marks the articles read in ONE call.
+Archives the finished markdown digest and marks ONLY the briefed articles read, by id.
 
   python3 finish.py --file digest.md
   cat digest.md | python3 finish.py --stdin
-  python3 finish.py --file digest.md --no-read-all   # archive without read-all
+  python3 finish.py --file digest.md --no-read-all   # archive without marking anything read
 
-Actions: copy to $NEWS_DIGEST_HOME/cache/YYYY-MM-DD.md → `bw read-all --yes`.
-Guard before read-all: if the adapter is not blogwatcher, there is no `cache/input_<date>.json`
-input, the archive has no items, the input carries no article URLs, the archive cites none of
-those URLs, or the live unread counter does not equal the input's `unread_count` — the archive
-is written and read-all is deliberately skipped with a reason line (this guards against
-“marking the whole queue read by shipping an empty digest”).
-Exit 0 — archive written (read-all done or deliberately skipped); 1 — no `bw`/read-all failed;
-2 — no input/empty text/data directory unavailable (no archive); 3 — the input is stale
-(no archive, read-all not run).
+Actions: copy to $NEWS_DIGEST_HOME/cache/YYYY-MM-DD.md → for each article id from
+`cache/input_<date>.json` whose URL is cited in the archive: `bw --db DB read <id>`.
+No queue-wide mark is ever issued; articles that arrived after prep are never touched.
+
+Guard before marking: if the adapter is not blogwatcher, there is no `cache/input_<date>.json`
+input, the archive has no `- ` items, the input carries no article URLs, the archive cites none
+of those URLs, the input has articles without an integer `id` (older input format), or the
+reader DB cannot be queried for the still-unread set — the archive is written and marking is
+deliberately skipped with a reason line on stderr. Before calling `read`, the cited ids are
+re-checked on one DB handle: only ids still `is_read=0` are passed to `bw read <id>`; the rest
+are counted as skipped.
+
+Exit 0 — archive written (articles marked read, or marking deliberately skipped);
+1 — no `bw` or a `read` command failed (other ids are still attempted);
+2 — no input/empty text/data directory unavailable (no archive);
+3 — the input is stale (no archive, nothing marked read).
 """
 from __future__ import annotations
 
@@ -57,9 +64,9 @@ def cfg_scalar(home: Path, key: str, default):
 
 
 def stale_reason(home: Path, day: str, hours) -> str:
-    """Empty if the input is fresh; otherwise the reason why the archive and read-all are forbidden.
+    """Empty if the input is fresh; otherwise why the archive and marking read are forbidden.
 
-    The SKILL promises: a stale input is not archived and not marked read. Without this
+    The SKILL promises: a stale input is not archived and nothing is marked read. Without this
     check, old articles vanished from the queue without ever reaching a digest.
     """
     inp = home / "cache" / f"input_{day}.json"
@@ -81,19 +88,19 @@ def sources(home: Path):
     """`sources` from config.yaml.
 
     `{}` — the file is missing (defaults apply). `None` — the file exists but cannot be read
-    (broken config or missing PyYAML): an error, not "no adapter", so read-all is blocked.
+    (broken config or missing PyYAML): an error, not "no adapter", so marking read is blocked.
     """
     cfg_file = home / "config.yaml"
     if not cfg_file.exists():
         return {}
     if yaml is None:
         print("finish: PyYAML required to read config.yaml (python3 -m pip install pyyaml) "
-              "— read-all blocked", file=sys.stderr)
+              "— marking read blocked", file=sys.stderr)
         return None
     try:
         src = (yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}).get("sources")
     except Exception as e:  # noqa: BLE001
-        print(f"finish: cannot read config ({type(e).__name__}) — read-all blocked",
+        print(f"finish: cannot read config ({type(e).__name__}) — marking read blocked",
               file=sys.stderr)
         return None
     return src if isinstance(src, dict) else {}   # no block — defaults, not a "broken config"
@@ -120,57 +127,46 @@ def resolve_reader_bin(value: str):
         return None
 
 
-def read_all_guard(home: Path, day: str, text: str, src: dict):
-    """Reason to skip read-all, or None if marking read is safe.
+def cited_ids(home: Path, day: str, text: str, src: dict):
+    """Return (ids, reason): ids of input articles cited in the brief, or (None, skip reason).
 
-    read-all marks EVERYTHING unread as READ — not only what was selected. So
-    it is allowed only when the run actually produced items from that same queue.
+    Only articles whose URL appears in the archived brief are eligible — never the whole queue.
     """
     ad = str(src.get("adapter") or "blogwatcher").strip().lower()   # the default as in prep.py
     if ad != "blogwatcher":
-        return (f"adapter `{ad}` is not blogwatcher; this run does not manage the reader queue")
+        return None, f"adapter `{ad}` is not blogwatcher; this run does not manage the reader queue"
     inp = home / "cache" / f"input_{day}.json"
     try:
         data = json.loads(inp.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
-        return f"no input {inp} — nothing to reconcile the queue against"
-    n_in = data.get("unread_count") if isinstance(data, dict) else None
-    if not isinstance(n_in, int) or isinstance(n_in, bool):
-        return f"input {inp.name} has no unread_count"
+        return None, f"no input {inp} — nothing to reconcile the archive against"
     if not any(l.lstrip().startswith(("- ", "* ")) for l in text.splitlines()):
-        return "the archive has no items — nothing to mark read"
-    # Content check — the archive must cite at least one article from THIS input.
-    # A bullet list alone is too weak: any unrelated brief would otherwise clear the
-    # whole queue. Collect the input's article URLs and require at least one to appear
-    # in the archived text (markdown link `](http...` or a bare URL both contain it).
-    urls = {str(a.get("url") or "").strip() for a in (data.get("articles") or [])
-            if isinstance(a, dict)} - {""}
+        return None, "the archive has no items — nothing to mark read"
+    articles = [a for a in (data.get("articles") or []) if isinstance(a, dict)] \
+        if isinstance(data, dict) else []
+    urls = {str(a.get("url") or "").strip() for a in articles} - {""}
     if not urls:
-        return "input has no article URLs — nothing to reconcile the archive against"
-    if not any(u in text for u in urls):
-        return ("the archive cites none of the input's article URLs — it does not look like "
-                "this run's brief; queue left untouched")
-    db = Path(str(src.get("bw_db") or "~/.blogwatcher-cli/blogwatcher-cli.db")).expanduser()
-    try:
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-        try:
-            live = con.execute("SELECT COUNT(*) FROM articles WHERE is_read=0").fetchone()[0]
-        finally:
-            con.close()
-    except Exception as e:  # noqa: BLE001
-        return f"cannot read the unread counter ({db}): {e}"
-    if live != n_in:
-        return (f"queue has {live} unread, the input has {n_in} — articles arrived after prep; "
-                f"read-all would swallow them too, the next run will pick them up")
-    return None
+        return None, "input has no article URLs — nothing to reconcile the archive against"
+    for a in articles:
+        i = a.get("id")
+        if not isinstance(i, int) or isinstance(i, bool):
+            return None, "input has articles without an integer id (older input format) — nothing marked read"
+    ids = sorted({a["id"] for a in articles
+                  if str(a.get("url") or "").strip() in text and str(a.get("url") or "").strip()})
+    if not ids:
+        return None, ("the archive cites none of the input's article URLs — it does not look like "
+                      "this run's brief; nothing marked read")
+    return ids, None
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(
-        description="Archive the digest into $NEWS_DIGEST_HOME/cache and mark the articles read.")
+        description="Archive the digest into $NEWS_DIGEST_HOME/cache and mark the briefed "
+                    "articles read (by input id).")
     ap.add_argument("--file", help="path to the markdown file with the digest")
     ap.add_argument("--stdin", action="store_true", help="read the digest from stdin")
-    ap.add_argument("--no-read-all", action="store_true", help="archive but do not run bw read-all")
+    ap.add_argument("--no-read-all", action="store_true",
+                    help="archive only; do not mark any article read")
     ap.add_argument("--home", help="data directory (default $NEWS_DIGEST_HOME or ~/.hermes/news-digest)")
     ap.add_argument("--date", help="archive name (YYYY-MM-DD, default today)")
     ap.add_argument("--print-config", action="store_true", help="print the resolved paths and exit")
@@ -212,7 +208,7 @@ def main() -> int:
     day = args.date or date.today().isoformat()
     stale = stale_reason(home, day, cfg_scalar(home, "freshness_hours", 12))
     if stale:
-        print(f"finish: {stale} — archive not written, read-all not done "
+        print(f"finish: {stale} — archive not written, nothing marked read "
               f"(SKILL: a stale input is not archived)", file=sys.stderr)
         return 3                       # 3 ≠ 0: cron/watchdog must see that the digest was not delivered
     try:
@@ -228,24 +224,50 @@ def main() -> int:
 
     if args.no_read_all:
         return 0
-    reason = ("config.yaml cannot be read (invalid or PyYAML missing) — defaults not applied, "
-              "read-all blocked" if broken_cfg else read_all_guard(home, day, text, src))
+    if broken_cfg:
+        print("read skipped: config.yaml cannot be read (invalid or PyYAML missing) — "
+              "defaults not applied", file=sys.stderr)
+        return 0
+    ids, reason = cited_ids(home, day, text, src)
     if reason:
-        print(f"read-all skipped: {reason}", file=sys.stderr)
+        print(f"read skipped: {reason}", file=sys.stderr)
         return 0
     if not bw:
         print(f"finish: bw not found or not executable ({src.get('bw_bin') or 'blogwatcher-cli on PATH'})"
-              f" — read-all skipped", file=sys.stderr)
+              f" — nothing marked read", file=sys.stderr)
         return 1
-    try:                                  # argv list, no shell; bw is a validated path
-        r = subprocess.run([str(bw), "--db", str(db), "read-all", "--yes"],
-                           capture_output=True, text=True, timeout=180, shell=False)
+    try:                                  # re-verify on one DB handle that the ids are still unread
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        try:
+            q = ",".join("?" * len(ids))
+            unread = {r[0] for r in con.execute(
+                f"SELECT id FROM articles WHERE is_read=0 AND id IN ({q})", ids)}
+        finally:
+            con.close()
     except Exception as e:  # noqa: BLE001
-        print(f"finish: read-all error {type(e).__name__}: {e}", file=sys.stderr)
-        return 1
-    tail = ((r.stdout or "").strip().splitlines() or [""])[-1]
-    print(f"read-all: exit {r.returncode}" + (f" · {tail[:100]}" if tail else ""))
-    return 0 if r.returncode == 0 else 1
+        print(f"read skipped: cannot read the unread set ({db}): {e}", file=sys.stderr)
+        return 0
+
+    marked = failed = 0
+    skipped = sum(1 for i in ids if i not in unread)
+    for i in ids:
+        if i not in unread:
+            continue
+        try:                              # argv list, no shell; bw is a validated path
+            r = subprocess.run([str(bw), "--db", str(db), "read", str(i)],
+                               capture_output=True, text=True, timeout=60, shell=False)
+            if r.returncode == 0:
+                marked += 1
+            else:
+                failed += 1
+                tail = ((r.stderr or r.stdout or "").strip().splitlines() or [""])[-1]
+                print(f"finish: read {i} failed (exit {r.returncode})"
+                      + (f" · {tail[:100]}" if tail else ""), file=sys.stderr)
+        except Exception as e:  # noqa: BLE001
+            failed += 1
+            print(f"finish: read {i} error {type(e).__name__}: {e}", file=sys.stderr)
+    print(f"read: {marked} marked, {skipped} skipped (already read or gone), {failed} failed")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

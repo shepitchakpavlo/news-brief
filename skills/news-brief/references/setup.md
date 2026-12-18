@@ -17,7 +17,7 @@ cd "$SKILL_DIR"
 | Thing | Why | Required |
 |---|---|---|
 | Python ≥ 3.9 | `scripts/prep.py`, `scripts/finish.py`, the check | yes |
-| `sqlite3` (CLI) | scope-guard before `read-all` | yes, for `digest` |
+| `sqlite3` (CLI) | manual DB inspection (optional — `finish.py` uses Python's `sqlite3`) | no |
 | PyYAML | reads `config.yaml` (`python3 -m pip install pyyaml`) | yes — if `config.yaml` exists and PyYAML is missing, `prep.py` exits 2 (fail-closed, defaults are not applied) |
 | `blogwatcher-cli` | article source (`sources.adapter: blogwatcher`) | no — `none` works (the agent then collects the articles itself; direct RSS/Atom feeds — the `rss-feeds` skill, modes `topic`/`urls`) |
 
@@ -157,13 +157,13 @@ Exception for tests — explicit `--force-defaults`.
 |---|---|---|---|
 | `version` | int | `1` | schema version; change it only together with the skill |
 | `language` | str | `en` | digest language: section headings, badges, footer |
-| `cap` | int ≥ 1 | `15` | maximum items across ALL sections combined; a ceiling, not a target. `0`, a negative, a fractional value or a string → exit 2: such a cap yields an empty digest, which is then archived and eats the whole queue via `read-all` |
-| `freshness_hours` | int | `12` | input older than this (by `generated_at`, UTC) is not archived, is not marked read by `read-all`, writes no `state.json` |
+| `cap` | int ≥ 1 | `15` | maximum items across ALL sections combined; a ceiling, not a target. `0`, a negative, a fractional value or a string → exit 2: such a cap yields an empty digest |
+| `freshness_hours` | int | `12` | input older than this (by `generated_at`, UTC) is not archived and nothing is marked read, writes no `state.json` |
 | `security_ceiling` | int ≥ 0, ≤ `cap` | `3` | hard ceiling on security clusters; cuts both 🔴 and refill; must equal `quotas.security.max_slots`. Greater than `cap` → exit 2 (a ceiling cannot exceed the budget) |
 | `sections` | list[str] | the 5 sections in the example | section names and order; the FIRST section gets the `laws_empty_streak` rule |
 | `sources.adapter` | str | `blogwatcher` | `blogwatcher` — `prep.py` scans and reads the DB; `none` — the agent collects articles by hand. Other values → exit 2; direct RSS/Atom feeds are read by the `rss-feeds` skill in `topic`/`urls` modes (the schema has no key for a feed list, so `adapter: rss` is rejected with an explanation) |
 | `sources.bw_bin` | path | `""` | empty → `blogwatcher-cli` from `PATH`; an explicit path is an override (optional); `~` is expanded |
-| `sources.bw_db` | path | `~/.blogwatcher-cli/blogwatcher-cli.db` | the reader's SQLite DB; used for `scan` data and the scope guard |
+| `sources.bw_db` | path | `~/.blogwatcher-cli/blogwatcher-cli.db` | the reader's SQLite DB; used for `scan` data and the per-article unread check |
 | `quotas.<name>.pattern` | list[str] | — | substrings (case-insensitive) that make a candidate "quota-own" |
 | `quotas.<name>.min_slots` | int | — | guarantee: that many slots the candidate takes among non-🔴 items, if the candidate exists |
 | `quotas.<name>.max_slots` | int | — | ceiling for this quota in the final digest |
@@ -236,8 +236,7 @@ defaults, `sections` and `quotas` included); unknown key → warning on stderr a
 `quotas.security.max_slots` (must equal `security_ceiling`: it is one limit, and two different
 numbers make the behaviour undefined), and for every
 violated key it writes the line `prep: invalid config — <key>: …`
-and exits with code **2**, reading neither the DB nor `scan`. The reason: `cap: 0` used to be accepted silently,
-the digest came out empty, was archived — and `read-all` marked the whole queue read. A config check without
+and exits with code **2**, reading neither the DB nor `scan`. The reason: `cap: 0` used to be accepted silently and the digest came out empty and was archived. A config check without
 such an error does not exist: `--print-config` also fails with code 2 when the config is invalid.
 
 Example settings:
@@ -277,8 +276,8 @@ python3 scripts/prep.py --print-config  # resolved config (JSON), then exit
 python3 scripts/prep.py --force-defaults # no config.yaml, defaults only — tests only
 
 python3 scripts/finish.py --help
-python3 scripts/finish.py --file digest.md                 # archive + read-all
-python3 scripts/finish.py --file digest.md --no-read-all   # archive without read-all
+python3 scripts/finish.py --file digest.md                 # archive + mark briefed articles read (by id)
+python3 scripts/finish.py --file digest.md --no-read-all   # archive only; mark nothing read
 cat digest.md | python3 scripts/finish.py --stdin
 python3 scripts/finish.py --print-config                   # home · archive_dir · adapter · bw_bin
 
@@ -290,17 +289,22 @@ python3 scripts/news_sim_check.py --report "$TMPDIR/sim.md"  # markdown report; 
 Exit codes of `prep.py`: `0` — ok; `1` — DB/input not read; `2` — bad directory/usage,
 no `config.yaml` (init needed) or **invalid config** (a `prep: invalid config — <key>: …` line
 per broken key). In every exit-2 case the state is unchanged.
-`finish.py`: `0` — archive written, and either `read-all` ran or it was **deliberately skipped**
-(`read-all skipped: <reason>` on stderr); `1` — no `bw` or `read-all` failed (the archive is already
-there); `2` — no input, empty text, directory unavailable (no archive); `3` — the input is stale
-(older than `freshness_hours`: no archive, read-all not run).
+`finish.py`: `0` — archive written, and either per-article marking ran or it was **deliberately skipped**
+(`read skipped: <reason>` on stderr); `1` — no `bw` or a `read` command failed (the archive is already
+there; remaining ids were still attempted); `2` — no input, empty text, directory unavailable (no archive);
+`3` — the input is stale (older than `freshness_hours`: no archive, nothing marked read).
 
-The guard in `finish.py` (protection against "marking the whole queue read without publishing anything"):
-`read-all` does not run when the adapter is not `blogwatcher`, when `cache/input_<date>.json` is missing or
-carries no `unread_count`, when the archive contains no `- ` item at all, when the input has no article URLs
-or the archive cites none of those URLs, or when a live `SELECT COUNT(*) ... is_read=0` does not equal the
-input's `unread_count`. It is the same case in which the manual scope-guard in SKILL.md would say
-`--no-read-all`; now it cannot be forgotten.
+Per-article marking in `finish.py` (no bulk `read-all` is ever issued): it takes the article ids from
+`cache/input_<date>.json` whose URLs are cited in the archive, re-checks **on one DB handle** that those
+ids are still unread (`SELECT id FROM articles WHERE is_read=0 AND id IN (...)`), and calls
+`blogwatcher-cli --db DB read <id>` only for that intersection. Newly arrived articles are never touched.
+It skips marking (archive written, exit 0, reason on stderr) when the adapter is not `blogwatcher`, when
+`cache/input_<date>.json` is missing, when the archive contains no `- ` item, when the input has no article
+URLs or the archive cites none of those URLs, when the input has articles without an integer `id` (older
+input format), or when the unread set cannot be read from the DB. A failed `read` does not abort the rest;
+stdout gets `read: N marked, M skipped (already read or gone), K failed` and the exit code is 1 only if any
+`read` command errored. Note there is no global unread-count gate any more: the race it guarded against
+(bulk marking of articles outside the input) cannot happen because only cited input ids are marked.
 
 ## 7. Scheduler
 
@@ -338,7 +342,7 @@ The skill reads and writes under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.
 (default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts and
 article reads, and invokes the configured reader binary (`sources.bw_bin`, default
 `blogwatcher-cli`) via an argv list without a shell — that binary's `scan`, `add` and
-`read-all` can modify the same DB, so point `bw_db` at a dedicated database if you need
+`read` can modify the same DB, so point `bw_db` at a dedicated database if you need
 isolation. Nothing else outside `$NEWS_DIGEST_HOME` is read or written. If older profile or
 history files sit elsewhere, copy them in yourself:
 
@@ -391,20 +395,21 @@ The scripts read `language`/`labels` but never render digest text; their own std
 | `warning — unknown config key` | a typo in a key | compare with the §5 table |
 | `invalid config — cap: an integer ≥ 1` (exit 2) | zero, a fractional value, a string or `cap ≤ 0` | set an integer ≥ 1 (§5); `security_ceiling` cannot be greater than `cap` |
 | `invalid config — sources.adapter: blogwatcher or none` (exit 2) | `rss` or a typo in the adapter | `blogwatcher` or `none`; direct feed URLs — the `rss-feeds` skill, modes `topic`/`urls` |
-| `read-all skipped: adapter ... — not blogwatcher` | adapter `none`, the reader's queue is not the run's source | normal: archive written, queue untouched |
-| `read-all skipped: N in the queue, M in the input` | articles arrived after `prep.py` | also normal: the next run picks them up; re-run `prep.py` and the digest if needed |
+| `read skipped: adapter ... — not blogwatcher` | adapter `none`, the reader's queue is not the run's source | normal: archive written, nothing marked read |
+| `read skipped: input has articles without an integer id` | the input is from an older skill version | normal: archive written, nothing marked; re-run `prep.py` to rebuild the input with ids |
+| `read: N marked, M skipped (already read or gone), K failed` | summary of per-article marking | if `K > 0`, `finish.py` exits 1; the archive is already written, re-run `finish.py` or mark the failed ids by hand |
 | `ERROR reading the blogwatcher DB` | wrong `sources.bw_db`, or the reader never ran `scan` | `blogwatcher-cli scan`, check the path |
 | `scan: skipped (nothing ...)` | wrong `sources.bw_bin` | `command -v blogwatcher-cli`, write the path in |
-| `finish: bw not found or not executable ... — read-all skipped` | `sources.bw_bin` does not exist or is not executable | fix the path or use `--no-read-all` |
-| `read-all skipped: ... cites none of the input's article URLs` | the archive is not this run's brief | archive the real digest, or pass `--no-read-all` |
+| `finish: bw not found or not executable ... — nothing marked read` | `sources.bw_bin` does not exist or is not executable | fix the path or use `--no-read-all` |
+| `read skipped: ... cites none of the input's article URLs` | the archive is not this run's brief | archive the real digest, or pass `--no-read-all` |
 | digest empty / few items | no unread items | check `unread_count` in `cache/input_*.json` |
 | items are stale | `generated_at` older than `freshness_hours` | re-run `prep.py` |
 
 ## 11. Small things that trip you up easily
 
-- **`bw_db` is passed explicitly by the scripts** (`blogwatcher-cli --db PATH scan` and `... read-all --yes`). Previously `scan` went to the default DB while a different one was read — the queue was never cleared.
+- **`bw_db` is passed explicitly by the scripts** (`blogwatcher-cli --db PATH scan` and `... read <id>`). Previously `scan` went to the default DB while a different one was read — the queue was never cleared.
 - **Freshness is enforced by `finish.py`**, not by the agent: a stale input is neither archived nor marked read. The threshold is `freshness_hours`; the exit code is **3** (separate from 0/1/2) so that cron/watchdog can tell "digest not delivered" from a normal run. When there is no input at all (`topic`/`urls`, or `adapter: none` without `prep.py`), the check does not apply and the archive is written.
-- **`--date`** in both scripts sets the archive name and expects `cache/input_<date>.json`; a custom `--date` without the matching input silently disables `read-all`.
+- **`--date`** in both scripts sets the archive name and expects `cache/input_<date>.json`; a custom `--date` without the matching input silently disables marking read.
 - **Script messages**: stderr diagnostics from the scripts are plain English; `language`/`labels` control the digest text written by the agent.
 - **`quotas.*.pattern` must be in the language of your feeds.** The template carries English substrings; with `language: uk` `prep.py` warns that the quotas are idling.
 - **Switching `none` → `blogwatcher`**: write `sources.adapter: blogwatcher` and `sources.bw_bin` (or leave it empty for PATH) — nothing else changes, `interests.md`/`feedback.md` stay the same.

@@ -2,12 +2,12 @@
 
 A Hermes Agent skill for a **personal news brief**: it clusters raw articles by event, ranks them by real impact on the reader, keeps a strict slot budget with candidate quotas, and formats a short scannable digest.
 
-**Queue disclosure**: after a `digest` is delivered, `scripts/finish.py` archives the brief and, by default, marks the reader queue read (`bw read-all --yes`) — the whole queue, not only the briefed items. Archive without marking anything read with `--no-read-all`. The guard in `finish.py` skips `read-all` unless the adapter is `blogwatcher`, the input is fresh and carries a matching `unread_count` and article URLs, and the archive cites at least one of those URLs.
+**Disclosure — per-article read state**: after a `digest` is delivered, `scripts/finish.py` archives the brief and, by default, marks only the input articles actually cited in the brief as read — one `read <id>` call per article id, checked against the input's ids and still unread on one DB handle — so articles arriving after prep are never touched. No bulk `read-all` is ever issued. Archive without marking anything read with `--no-read-all`. The guard in `finish.py` skips marking unless the adapter is `blogwatcher`, the input exists and carries article URLs with integer ids, and the brief cites at least one of those URLs.
 
 ## Permissions and side effects
 
 - **Env vars read**: `NEWS_DIGEST_HOME`, `NEWS_DIGEST_INPUT` only (plus `PATH` to resolve the reader binary). No script imports an HTTP client; network access happens only through the agent's web tools.
-- **Files read/written**: profile/config/cache files only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`); scripts open the reader SQLite DB (`sources.bw_db`) read-only, while the invoked reader binary (`scan`/`add`/`read-all`) may modify that DB.
+- **Files read/written**: profile/config/cache files only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`); scripts open the reader SQLite DB (`sources.bw_db`) read-only, while the invoked reader binary (`scan`/`add`/`read`) may modify that DB.
 - **Subprocess**: the configured reader binary (`sources.bw_bin`, default `blogwatcher-cli`) via an argv list, no shell, validated as an executable file first.
 - **Declared tool scope**: `allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"` and `metadata.hermes.permissions` (env: `NEWS_DIGEST_HOME`, `NEWS_DIGEST_INPUT`, `PATH`; read/write `$NEWS_DIGEST_HOME/**`; exec `blogwatcher-cli`) in `SKILL.md`.
 - Nothing runs on a schedule unless the user creates the scheduler job themselves; the data files are written only on the user's explicit init request in their own data directory.
