@@ -1,19 +1,13 @@
 #!/usr/bin/env python3
-"""prep.py — deterministic pre-step of the news digest (ported version).
+"""prep.py — build the digest input: reader DB → cache/input_<date>.json.
 
-Does the mechanical part of the pipeline:
-  1) `bw scan` (pull new articles into SQLite) — if the adapter is blogwatcher,
-  2) reads UNREAD articles straight from the blogwatcher DB (title, blog, url, date, categories),
-  3) adds the interests.md and feedback.md files from the data directory,
-  4) writes $NEWS_DIGEST_HOME/cache/input_<date>.json and prints a 3-line summary.
+1) `bw scan` when adapter is blogwatcher and configured explicitly,
+2) read unread articles from the reader SQLite DB (read-only),
+3) include interests.md + feedback.md, write the input JSON.
 
-The agent then only reads the JSON and does the selection, URL verification and digest text.
-
-Data directory: $NEWS_DIGEST_HOME (default ~/.hermes/news-digest).
-Config: $NEWS_DIGEST_HOME/config.yaml. A missing file = defaults from assets/config.example.yaml;
-an existing but invalid one (syntax, type, range) = exit 2 without reading the DB.
-
-Exit: 0 — ok; 1 — failed to read the DB/input; 2 — usage/config error.
+Data dir: $NEWS_DIGEST_HOME (default ~/.hermes/news-digest). Config: config.yaml there;
+missing → exit 2 (init needed); unreadable/invalid config or missing PyYAML → exit 2.
+Exit: 0 ok; 1 DB/input failure; 2 usage/config error.
 """
 from __future__ import annotations
 
@@ -27,21 +21,18 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-try:  # PyYAML is optional: without it the built-in defaults below apply
+try:  # PyYAML is required whenever config.yaml exists (fail closed in load_config)
     import yaml
 except ImportError:  # pragma: no cover
     yaml = None
 
 DEFAULT_HOME = "~/.hermes/news-digest"
-# adapter is an enum, not a free string. Direct RSS/Atom feeds do not live here:
-# the rss-feeds skill reads them in topic/urls modes, because the schema has no key for them.
 ADAPTERS = ("blogwatcher", "none")
 ARBITERS = ("fx_over_security",)
 DELIVERY_TARGETS = ("local", "origin", "bot-chat")
 EXAMPLE = Path(__file__).resolve().parent.parent / "assets" / "config.example.yaml"
 
-# Fallback copy of assets/config.example.yaml for the case without PyYAML.
-# The authoritative file is assets/config.example.yaml (read at startup if yaml is available).
+# Fallback copy of assets/config.example.yaml, used only with --force-defaults and no PyYAML.
 DEFAULTS = {
     "version": 1,
     "language": "en",
@@ -111,7 +102,7 @@ def deep_merge(dst: dict, src: dict, path: str) -> None:
             dst[k] = v
 
 
-def load_config(home: Path) -> dict:
+def load_config(home: Path) -> dict | None:
     cfg = defaults_from_example()
     path = home / "config.yaml"
     if not path.exists():
@@ -120,9 +111,9 @@ def load_config(home: Path) -> dict:
                   file=sys.stderr)
         return cfg
     if yaml is None:
-        print("prep: PyYAML is not installed — config ignored, defaults "
-              "(`python3 -m pip install pyyaml`)", file=sys.stderr)
-        return cfg
+        print("prep: PyYAML required to read config.yaml (python3 -m pip install pyyaml) — "
+              "nothing read, state unchanged", file=sys.stderr)
+        return None
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except Exception as e:  # noqa: BLE001
@@ -252,30 +243,25 @@ def validate_quotas(quotas) -> list:
     return e
 
 
-def _executable(p) -> bool:
-    """True only for an existing regular executable file."""
-    try:
-        return p is not None and p.is_file() and os.access(p, os.X_OK)
-    except OSError:
-        return False
+def resolve_reader_bin(value: str):
+    """Resolve `sources.bw_bin` (or `blogwatcher-cli`) to a validated absolute executable path.
 
-
-def resolve_bw(raw: str):
-    """sources.bw_bin — an explicit override path; empty → `blogwatcher-cli` on PATH.
-
-    A bare name is resolved with shutil.which; the result must be an existing regular
-    executable file, otherwise None (callers refuse instead of running it).
+    argv-list only (no shell=True); returns None when missing or not an executable file.
     """
-    raw = (raw or "").strip()
-    if raw:
-        cand = Path(raw).expanduser()
-        if os.sep not in raw and (os.altsep is None or os.altsep not in raw):
-            found = shutil.which(raw)
-            cand = Path(found) if found else None
-    else:
-        found = shutil.which("blogwatcher-cli")
-        cand = Path(found) if found else None
-    return cand if _executable(cand) else None
+    raw = (value or "").strip()
+    try:
+        if raw:
+            if os.sep not in raw and (os.altsep is None or os.altsep not in raw):
+                cand = Path(shutil.which(raw) or "")
+            else:
+                cand = Path(raw).expanduser()
+        else:
+            cand = Path(shutil.which("blogwatcher-cli") or "")
+        if not str(cand) or not cand.is_file() or not os.access(cand, os.X_OK):
+            return None
+        return cand.resolve()
+    except (OSError, ValueError):
+        return None
 
 
 def read_text(p: Path) -> str:
@@ -307,6 +293,8 @@ def main() -> int:
               file=sys.stderr)
         return 2
     cfg = load_config(home)
+    if cfg is None:                     # PyYAML unavailable while config.yaml exists
+        return 2
     if LOAD_ERRORS:
         for m in LOAD_ERRORS:
             print(f"prep: invalid config — {m}", file=sys.stderr)
@@ -336,7 +324,7 @@ def main() -> int:
     out_dir = home / "cache"
     # resolve the reader only when it really is the source: with adapter none the path is not needed
     # and must not leak into the payload/output
-    bw = resolve_bw(str(src.get("bw_bin") or "")) if adapter == "blogwatcher" else None
+    bw = resolve_reader_bin(str(src.get("bw_bin") or "")) if adapter == "blogwatcher" else None
     if adapter == "blogwatcher" and bw is None:
         raw_bw = str(src.get("bw_bin") or "").strip()
         print(f"prep: reader binary {raw_bw or 'blogwatcher-cli'} is not an existing executable "
@@ -386,10 +374,10 @@ def main() -> int:
         scan_note = ("scan: skipped (sources.adapter is not set explicitly — add it to "
                      "config.yaml to allow scan)")
     elif adapter == "blogwatcher" and not args.no_scan:
-        if bw:                       # already validated as an existing executable file
+        if bw:                       # validated absolute executable path (argv list, no shell)
             try:
                 r = subprocess.run([str(bw), "--db", str(db), "scan"],
-                                   capture_output=True, text=True, timeout=300)
+                                   capture_output=True, text=True, timeout=300, shell=False)
                 tail = (r.stdout or "").strip().splitlines()
                 scan_note = f"scan: exit {r.returncode}" + (f" · {tail[-1][:90]}" if tail else "")
                 if r.returncode != 0:

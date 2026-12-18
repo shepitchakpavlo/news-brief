@@ -9,11 +9,12 @@ footer concession line fires.
 Run:  python3 news_sim_check.py [--cap N] [--ceiling N] [--report PATH]
   `--cap` (default 15) is the canonical cap: scenario A runs at cap−1, B/C at cap.
   `--ceiling` (default 3) is the security ceiling used by every scenario.
+  `--report PATH` writes a markdown report; PATH must be inside the temp directory
+  or the current working directory (relative), symlinks are refused, else exit 2.
   Replaying the SAME input under different parameters must move X or the concession
   line — that metamorphic check fails loudly if the numbers ever get hardcoded again.
-Exit 0 = every assert passed. Non-zero = the rules and the wording drifted apart.
-Synthetic tiers/ranks on purpose — this checks the arithmetic, not the ranking
-heuristic (step 2 of the skill is manual and not simulated here).
+Exit 0 = every assert passed. Non-zero = the rules and the wording drifted apart (2 = bad --report).
+Synthetic tiers/ranks on purpose — checks the arithmetic, not the step-2 ranking heuristic.
 """
 import sys, json, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,18 +30,44 @@ LINE_CUT = ("FX/security quota conceded: quota 🔴 cluster was cut "
             "({reason})")
 
 
+def _report_dest(ap, raw: str) -> str:
+    """Validate --report: only inside the temp dir or the working directory, no symlinks."""
+    import tempfile
+    from pathlib import Path
+    p = Path(raw).expanduser()
+    if not p.is_absolute():
+        p = Path.cwd() / p
+    try:
+        if p.is_symlink():
+            ap.error(f"--report refuses symlinks: {raw}")
+        rp = p.resolve()
+        roots = [Path(tempfile.gettempdir()).resolve(), Path("/tmp").resolve(),
+                 Path.cwd().resolve()]
+        if not any(rp == r or r in rp.parents for r in roots):
+            ap.error(f"--report must be inside the temp directory ({tempfile.gettempdir()}) "
+                     f"or the current working directory (got {raw})")
+        if not rp.parent.is_dir() or rp.name in ("", ".", ".."):
+            ap.error(f"--report parent directory does not exist: {raw}")
+        return str(rp)
+    except OSError as e:
+        ap.error(f"--report path is not usable ({e}): {raw}")
+    raise SystemExit(2)
+
+
 def _cli():
     import argparse
     ap = argparse.ArgumentParser(description="news-brief slot budget: scenarios A/B/C + cap/ceiling metamorphic check.")
     ap.add_argument("--cap", type=int, default=15,
                     help="canonical cap: A is computed at cap−1, B/C at cap (default 15)")
     ap.add_argument("--ceiling", type=int, default=3, help="security ceiling (default 3)")
-    ap.add_argument("--report", help="write the markdown report to this file")
+    ap.add_argument("--report", help="write the markdown report to a file inside the temp dir or cwd")
     a = ap.parse_args()
     if a.cap < 2:
         ap.error("--cap must be ≥ 2 (scenario A is cap−1)")
     if a.ceiling < 0:
         ap.error("--ceiling must be ≥ 0")
+    if a.report:
+        a.report = _report_dest(ap, a.report)
     return a
 
 
@@ -379,9 +406,10 @@ rep += ["- Input (synthetic): 16 🔴, 1 of them FX-🔴 (the €8bn tranche, lo
 rep += [""] + emit(CP, Y_ART, len(C_order), "Text and footer C", []) + [""]
 
 report = "\n".join(rep)
-if ARGS.report:
+if ARGS.report:                       # destination already validated by _report_dest
     dest = ARGS.report
-    open(dest, "w").write(report)
+    with open(dest, "w", encoding="utf-8") as fh:
+        fh.write(report)
     print("report:", dest)
 print("params: cap", CAP, "ceiling", CEIL, "| canonical asserts:", CANONICAL,
       "| metamorphic signatures:", len(set(sigs.values())), "of", len(sigs))

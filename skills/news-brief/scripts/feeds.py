@@ -66,25 +66,25 @@ def db_path(cfg: dict) -> Path:
     return Path(str(src.get("bw_db") or DEFAULT_DB)).expanduser()
 
 
-def bw_bin(cfg: dict) -> str | None:
-    """Configured reader binary (or `blogwatcher-cli` on PATH); None unless an executable file."""
-    raw = str((cfg.get("sources") or {}).get("bw_bin") or "").strip()
-    if raw:
-        cand = Path(raw).expanduser()
-        if os.sep not in raw and (os.altsep is None or os.altsep not in raw):
-            found = shutil.which(raw)
-            cand = Path(found) if found else None
-    else:
-        found = shutil.which("blogwatcher-cli")
-        cand = Path(found) if found else None
-    if cand is None:
-        return None
+def resolve_reader_bin(value: str):
+    """Resolve `sources.bw_bin` (or `blogwatcher-cli`) to a validated absolute executable path.
+
+    argv-list only (no shell=True); returns None when missing or not an executable file.
+    """
+    raw = (value or "").strip()
     try:
-        if not cand.is_file() or not os.access(cand, os.X_OK):
+        if raw:
+            if os.sep not in raw and (os.altsep is None or os.altsep not in raw):
+                cand = Path(shutil.which(raw) or "")
+            else:
+                cand = Path(raw).expanduser()
+        else:
+            cand = Path(shutil.which("blogwatcher-cli") or "")
+        if not str(cand) or not cand.is_file() or not os.access(cand, os.X_OK):
             return None
-    except OSError:
+        return cand.resolve()
+    except (OSError, ValueError):
         return None
-    return str(cand)
 
 
 def tracked(db: Path) -> dict[str, str]:
@@ -117,10 +117,10 @@ def sync(home: Path, cfg: dict, apply: bool) -> int:
     if str(((cfg.get("sources") or {}).get("adapter") or "blogwatcher")).lower() != "blogwatcher":
         print("feeds: adapter is not blogwatcher — no reader, feeds are not added")
         return 0
-    bw, db = bw_bin(cfg), db_path(cfg)
+    reader, db = resolve_reader_bin(str((cfg.get("sources") or {}).get("bw_bin") or "")), db_path(cfg)
     have = tracked(db)
     todo = [w for w in wanted(cfg) if w["url"].rstrip("/") not in have]
-    if not bw:
+    if not reader:
         print("feeds: blogwatcher-cli not found or not executable — "
               "set sources.bw_bin to an executable file; nothing to add feeds with",
               file=sys.stderr)
@@ -134,10 +134,10 @@ def sync(home: Path, cfg: dict, apply: bool) -> int:
         print("feeds: plan above; add with --apply")
         return 0
     failed = 0
-    for w in todo:
-        r = subprocess.run([bw, "--db", str(db), "add", w["name"], w["url"],
+    for w in todo:                          # argv list, no shell; reader is a validated path
+        r = subprocess.run([str(reader), "--db", str(db), "add", w["name"], w["url"],
                             "--feed-url", w["url"]],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, timeout=120, shell=False)
         if r.returncode != 0:
             failed += 1
             print(f"feeds: ! {w['name']}: {(r.stderr or r.stdout).strip()[:160]}", file=sys.stderr)

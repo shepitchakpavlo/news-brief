@@ -78,12 +78,16 @@ def stale_reason(home: Path, day: str, hours) -> str:
 def sources(home: Path):
     """`sources` from config.yaml.
 
-    `{}` — the file is missing (defaults apply). `None` — the file exists but does not parse:
-    that is an error, not "no adapter", otherwise read-all would fall back to the default.
+    `{}` — the file is missing (defaults apply). `None` — the file exists but cannot be read
+    (broken config or missing PyYAML): an error, not "no adapter", so read-all is blocked.
     """
     cfg_file = home / "config.yaml"
-    if yaml is None or not cfg_file.exists():
+    if not cfg_file.exists():
         return {}
+    if yaml is None:
+        print("finish: PyYAML required to read config.yaml (python3 -m pip install pyyaml) "
+              "— read-all blocked", file=sys.stderr)
+        return None
     try:
         src = (yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}).get("sources")
     except Exception as e:  # noqa: BLE001
@@ -93,25 +97,25 @@ def sources(home: Path):
     return src if isinstance(src, dict) else {}   # no block — defaults, not a "broken config"
 
 
-def bw_path(src: dict):
-    """`sources.bw_bin`; empty → `blogwatcher-cli` on PATH; None unless an executable file."""
-    raw = str(src.get("bw_bin") or "").strip()
-    if raw:
-        cand = Path(raw).expanduser()
-        if os.sep not in raw and (os.altsep is None or os.altsep not in raw):
-            found = shutil.which(raw)
-            cand = Path(found) if found else None
-    else:
-        found = shutil.which("blogwatcher-cli")
-        cand = Path(found) if found else None
-    if cand is None:
-        return None
+def resolve_reader_bin(value: str):
+    """Resolve `sources.bw_bin` (or `blogwatcher-cli`) to a validated absolute executable path.
+
+    argv-list only (no shell=True); returns None when missing or not an executable file.
+    """
+    raw = (value or "").strip()
     try:
-        if not cand.is_file() or not os.access(cand, os.X_OK):
+        if raw:
+            if os.sep not in raw and (os.altsep is None or os.altsep not in raw):
+                cand = Path(shutil.which(raw) or "")
+            else:
+                cand = Path(raw).expanduser()
+        else:
+            cand = Path(shutil.which("blogwatcher-cli") or "")
+        if not str(cand) or not cand.is_file() or not os.access(cand, os.X_OK):
             return None
-    except OSError:
+        return cand.resolve()
+    except (OSError, ValueError):
         return None
-    return cand
 
 
 def read_all_guard(home: Path, day: str, text: str, src: dict):
@@ -175,7 +179,7 @@ def main() -> int:
     src = sources(home)
     broken_cfg = src is None          # the file exists but does not parse: we do not apply defaults
     src = {} if broken_cfg else src
-    bw = bw_path(src)
+    bw = resolve_reader_bin(str(src.get("bw_bin") or ""))
     db = Path(str(src.get("bw_db") or "~/.blogwatcher-cli/blogwatcher-cli.db")).expanduser()
 
     if args.print_config:
@@ -222,8 +226,8 @@ def main() -> int:
 
     if args.no_read_all:
         return 0
-    reason = ("config.yaml does not parse — defaults not applied, read-all blocked"
-              if broken_cfg else read_all_guard(home, day, text, src))
+    reason = ("config.yaml cannot be read (invalid or PyYAML missing) — defaults not applied, "
+              "read-all blocked" if broken_cfg else read_all_guard(home, day, text, src))
     if reason:
         print(f"read-all skipped: {reason}", file=sys.stderr)
         return 0
@@ -231,9 +235,9 @@ def main() -> int:
         print(f"finish: bw not found or not executable ({src.get('bw_bin') or 'blogwatcher-cli on PATH'})"
               f" — read-all skipped", file=sys.stderr)
         return 1
-    try:
+    try:                                  # argv list, no shell; bw is a validated path
         r = subprocess.run([str(bw), "--db", str(db), "read-all", "--yes"],
-                           capture_output=True, text=True, timeout=180)
+                           capture_output=True, text=True, timeout=180, shell=False)
     except Exception as e:  # noqa: BLE001
         print(f"finish: read-all error {type(e).__name__}: {e}", file=sys.stderr)
         return 1

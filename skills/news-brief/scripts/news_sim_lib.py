@@ -1,9 +1,4 @@
-"""news-brief simulation harness (READ-ONLY: no state writes).
-
-Simulates the slot-budget rules of this skill's SKILL.md: fill order, cap guard,
-security ceiling, FX>security arbiter, refill, footer formula.
-Asserts the footer invariant X <= Z <= K <= Y and the no-return rule.
-"""
+"""Simulated article set for the news-brief slot-arithmetic check (read-only, no state writes)."""
 import json, os, sys
 from pathlib import Path
 

@@ -18,13 +18,13 @@ cd "$SKILL_DIR"
 |---|---|---|
 | Python ≥ 3.9 | `scripts/prep.py`, `scripts/finish.py`, the check | yes |
 | `sqlite3` (CLI) | scope-guard before `read-all` | yes, for `digest` |
-| PyYAML | reads `config.yaml` (`python3 -m pip install pyyaml`) | yes — without it `config.yaml` is not read at all (built-in defaults remain) |
+| PyYAML | reads `config.yaml` (`python3 -m pip install pyyaml`) | yes — if `config.yaml` exists and PyYAML is missing, `prep.py` exits 2 (fail-closed, defaults are not applied) |
 | `blogwatcher-cli` | article source (`sources.adapter: blogwatcher`) | no — `none` works (the agent then collects the articles itself; direct RSS/Atom feeds — the `rss-feeds` skill, modes `topic`/`urls`) |
 
 Check:
 
 ```bash
-python3 -V && python3 -c "import yaml" 2>/dev/null || echo "PyYAML missing — config.yaml will not be read"
+python3 -V && python3 -c "import yaml" 2>/dev/null || echo "PyYAML missing — config.yaml cannot be read"
 command -v sqlite3
 ```
 
@@ -41,8 +41,7 @@ curl -sL https://github.com/JulienTant/blogwatcher-cli/releases/latest/download/
   | tar xz -C ~/.local/bin blogwatcher-cli
 
 # Docker (pinned tag + digest — never the mutable `latest`)
-docker run --rm -v blogwatcher-cli:/data -e BLOGWATCHER_DB=/data/blogwatcher-cli.db \
-  ghcr.io/julientant/blogwatcher-cli:0.2.1@sha256:e7a5d0cb2dcb94602ea89623236331219755bc4ff97ea4d3a9a7ae8a2ca7d36e scan
+docker run --rm -v blogwatcher-cli:/data -e BLOGWATCHER_DB=/data/blogwatcher-cli.db ghcr.io/julientant/blogwatcher-cli:0.2.1@sha256:e7a5d0cb2dcb94602ea89623236331219755bc4ff97ea4d3a9a7ae8a2ca7d36e scan
 ```
 
 Pin a specific tag and digest for the image; never run the floating `latest` tag — verify with
@@ -266,7 +265,7 @@ python3 scripts/finish.py --print-config                   # home · archive_dir
 
 python3 scripts/news_sim_check.py                        # slot-budget arithmetic, changes no state
 python3 scripts/news_sim_check.py --cap 5 --ceiling 1    # the same scenarios with other parameters
-python3 scripts/news_sim_check.py --report /tmp/sim.md   # plus a markdown report
+python3 scripts/news_sim_check.py --report sim.md        # markdown report; path must be inside the temp dir or cwd (relative), else exit 2
 ```
 
 Exit codes of `prep.py`: `0` — ok; `1` — DB/input not read; `2` — bad directory/usage,
@@ -364,7 +363,7 @@ The scripts read `language`/`labels` but never render digest text; their own std
 |---|---|---|
 | `prep: ... missing — init needed` (exit 2) | no `config.yaml` | init (§4) or `cp "$SKILL_DIR/assets/config.example.yaml" "$NEWS_DIGEST_HOME/config.yaml"` |
 | `config.yaml` is there, but numbers/sections look "default" | no PyYAML | `python3 -m pip install pyyaml` |
-| `PyYAML not installed — config ignored` | no `yaml` | `python3 -m pip install pyyaml` (or live on the defaults) |
+| `prep: PyYAML required to read config.yaml ...` (exit 2) | no `yaml` while `config.yaml` exists | `python3 -m pip install pyyaml` — the script fails closed and reads nothing |
 | `warning — unknown config key` | a typo in a key | compare with the §5 table |
 | `invalid config — cap: an integer ≥ 1` (exit 2) | zero, a fractional value, a string or `cap ≤ 0` | set an integer ≥ 1 (§5); `security_ceiling` cannot be greater than `cap` |
 | `invalid config — sources.adapter: blogwatcher or none` (exit 2) | `rss` or a typo in the adapter | `blogwatcher` or `none`; direct feed URLs — the `rss-feeds` skill, modes `topic`/`urls` |

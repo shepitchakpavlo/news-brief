@@ -9,7 +9,7 @@ A Hermes Agent skill for a **personal news brief**: it clusters raw articles by 
 - **Env vars read**: `NEWS_DIGEST_HOME`, `NEWS_DIGEST_INPUT` only (plus `PATH` to resolve the reader binary). No script imports an HTTP client; network access happens only through the agent's web tools.
 - **Files read/written**: only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`), plus the blogwatcher SQLite DB (read-only open).
 - **Subprocess**: the configured reader binary (`sources.bw_bin`, default `blogwatcher-cli`) via an argv list, no shell, validated as an executable file first.
-- **Declared tool scope**: `allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"` in `SKILL.md`.
+- **Declared tool scope**: `allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"` and `metadata.hermes.permissions` (env: `NEWS_DIGEST_HOME`, `NEWS_DIGEST_INPUT`, `PATH`; read/write `$NEWS_DIGEST_HOME/**`; exec `blogwatcher-cli`) in `SKILL.md`.
 - Nothing runs on a schedule unless the user creates the scheduler job themselves; the data files are written only on the user's explicit init request in their own data directory.
 
 ## What it does
@@ -41,16 +41,21 @@ git clone https://github.com/shepitchakpavlo/news-brief ~/programming/news-brief
 
 ```
 skills/news-brief/
-├── SKILL.md                  # the skill: modes, pipeline, slot budget, output format
-├── references/setup.md       # config keys, scheduler wiring, language bundles, pitfalls
-├── assets/                   # config / interests / feedback templates
-└── scripts/                  # prep.py, finish.py, feeds.py, news_sim_check.py, news_sim_lib.py
+├── SKILL.md                        # modes, init, config resolution, finalizing, self-check
+├── references/setup.md             # install, config keys, scheduler wiring, language bundles
+├── references/config.md            # normative config precedence, keys, validation rules
+├── references/feeds.md             # normative feeds-from-topics rules
+├── references/pipeline.md          # normative pipeline rules (cluster, rank, verify, fallback)
+├── references/slot-budget.md       # normative slot-budget rules (quotas, cuts, refill)
+├── references/output-format.md     # normative output-format rules (layout, footer)
+├── assets/                         # config / interests / feedback templates
+└── scripts/                        # prep.py, finish.py, feeds.py, news_sim_check.py, news_sim_lib.py
 ```
 
 ## Requirements
 
 - Python 3.9+
-- `PyYAML` (optional but recommended: without it `config.yaml` falls back to built-in defaults)
+- `PyYAML` (required: if `config.yaml` exists and PyYAML is missing, `prep.py` exits 2 fail-closed instead of applying defaults)
 - `blogwatcher-cli` only if `sources.adapter: blogwatcher`; with `adapter: none` the agent collects articles itself
 
 ## License
