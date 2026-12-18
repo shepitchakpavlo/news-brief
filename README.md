@@ -49,7 +49,16 @@ skills/news-brief/
 ├── references/slot-budget.md       # normative slot-budget rules (quotas, cuts, refill)
 ├── references/output-format.md     # normative output-format rules (layout, footer)
 ├── assets/                         # config / interests / feedback templates
-└── scripts/                        # prep.py, finish.py, feeds.py, reader_env.py, news_sim_check.py, news_sim_lib.py
+└── scripts/
+    ├── prep.py                     # CLI: scan + build cache/input_<date>.json
+    ├── prep_config.py              # config load/merge
+    ├── prep_validate.py            # config validation rules
+    ├── prep_input.py               # reader DB access + input JSON assembly
+    ├── finish.py                   # archive + mark cited articles read by id
+    ├── feeds.py                    # feeds derived from topics (list/sync/selftest)
+    ├── reader_env.py               # env vars + reader binary resolution
+    ├── news_sim_check.py           # slot-arithmetic self-check
+    └── news_sim_lib.py             # synthetic fixtures for the self-check
 ```
 
 ## Requirements
