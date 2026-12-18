@@ -1,22 +1,11 @@
 ---
 name: news-brief
 description: 'Use for news briefs: read, filter, tune; marks queue read.'
-version: 3.6.0
+version: 3.6.1
 author: Hermes
 license: MIT
 allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"
 platforms: [linux, macos, windows]
-permissions:
-  env: [NEWS_DIGEST_HOME, NEWS_DIGEST_INPUT, PATH]
-  read:
-    - '$NEWS_DIGEST_HOME/**'
-    - '$NEWS_DIGEST_HOME/config.yaml'
-    - '$NEWS_DIGEST_HOME/interests.md'
-    - '$NEWS_DIGEST_HOME/feedback.md'
-    - '$NEWS_DIGEST_HOME/cache/**'
-    - '~/.blogwatcher-cli/blogwatcher-cli.db'
-  write: ['$NEWS_DIGEST_HOME/**']
-  exec: ['blogwatcher-cli']
 metadata:
   hermes:
     tags: [News, Digest, Cron, RSS, Filtering, Research]
@@ -67,8 +56,8 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 
 User-authorised, scoped to the data directory the user's own init/install created:
 
-- **Environment variables read**: `NEWS_DIGEST_HOME` (data directory), `NEWS_DIGEST_INPUT` (optional input path for the simulation check) and `PATH` (reader binary lookup); declared in the top-level `permissions` map and under `metadata.hermes.permissions` above. No other environment variable is read.
-- **Files**: reads/writes only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`), plus the reader SQLite DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`), which is opened read-only (`mode=ro`) for the unread count and article read — read access to that DB path is declared in `permissions.read` above. Nothing else outside `$NEWS_DIGEST_HOME` is read or written (the optional `--report` of the self-check writes only inside the temp directory).
+- **Environment variables read**: `NEWS_DIGEST_HOME` (data directory), `NEWS_DIGEST_INPUT` (optional input path for the simulation check) and `PATH` (reader binary lookup); declared under `metadata.hermes.permissions` above. No other environment variable is read.
+- **Files**: reads/writes only under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`, `feedback.md`, `cache/*`: `input_*.json`, `feeds_state.json`, `state.json`, `<date>.md`), plus the reader SQLite DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`), which is opened read-only (`mode=ro`) for the unread count and article read — read access to that DB path is declared under `metadata.hermes.permissions.read` above. Nothing else outside `$NEWS_DIGEST_HOME` is read or written (the optional `--report` of the self-check writes only inside the temp directory).
 - **Process**: invokes the configured feed-reader binary (`sources.bw_bin`, default `blogwatcher-cli`) as an argv list — no shell; the binary is validated as an existing executable file first.
 - **Network**: only through the agent's own `web_search` / `web_extract` tools, and only for URLs the run needs. No script in this skill opens a network connection or imports an HTTP client.
 - **Nothing else**: no other files, no remote code, no background daemon. Files in `$NEWS_DIGEST_HOME` are created only on the user's explicit request during init inside the user's own data directory; **nothing runs on a schedule unless the user creates the scheduler job themselves**. See `references/setup.md`.

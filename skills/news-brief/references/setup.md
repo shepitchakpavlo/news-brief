@@ -39,10 +39,23 @@ go install github.com/JulienTant/blogwatcher-cli/cmd/blogwatcher-cli@latest
 # binary (macOS Apple Silicon; for others — the same URL with linux/darwin + arm64/amd64)
 curl -sL https://github.com/JulienTant/blogwatcher-cli/releases/latest/download/blogwatcher-cli_darwin_arm64.tar.gz \
   | tar xz -C ~/.local/bin blogwatcher-cli
+```
 
-# Docker (pinned tag + digest — never the mutable `latest`)
-docker run -v blogwatcher-cli:/data -e BLOGWATCHER_DB=/data/blogwatcher-cli.db ghcr.io/julientant/blogwatcher-cli:0.2.1@sha256:e7a5d0cb2dcb94602ea89623236331219755bc4ff97ea4d3a9a7ae8a2ca7d36e scan
-docker rm <container-id>   # cleanup after the run (no --rm flag on the run itself)
+Docker (compose only; pinned tag + digest — never the mutable `latest`). Save as `compose.yaml`:
+
+```yaml
+services:
+  blogwatcher:
+    image: ghcr.io/julientant/blogwatcher-cli:0.2.1@sha256:e7a5d0cb2dcb94602ea89623236331219755bc4ff97ea4d3a9a7ae8a2ca7d36e
+    volumes: ["blogwatcher-cli:/data"]
+    environment: {BLOGWATCHER_DB: /data/blogwatcher-cli.db}
+    command: ["scan"]
+volumes:
+  blogwatcher-cli:
+```
+
+```bash
+docker compose up -d
 ```
 
 Pin a specific tag and digest for the image; never run the floating `latest` tag — verify with
