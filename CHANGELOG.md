@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.9.2 — 2026-12-21
+
+Round-M2 gap closure (tests only; no product behavior change):
+- Added `scripts/news_check_m2.py` contract tests: finish without `config.yaml` keeps the default adapter read-only (explicit-adapter guard), whitespace-only brief → exit 2, naive `generated_at` treated as UTC, explicit `--date` never rolls over to an unconsumed yesterday input, `--mode topic` never rolls over, comment-only/missing/non-map config roots, and `digest.LIFECYCLE`/`EXIT_CODES` constants (no `read-all`).
+- Mutation campaign M2: 44 mutants, 43 killed, 1 proven-equivalent survivor (`X41_digest_safe_stdio_dropped`); the harness classifier now counts multi-line `AssertionError` messages as assertion kills.
+
 ## 3.9.1 — 2026-12-21
 
 Merge-audit fixes for 3.9.0 (no behavior change beyond restoring the base reader-binary guard):
