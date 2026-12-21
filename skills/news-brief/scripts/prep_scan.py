@@ -15,6 +15,16 @@ def auto_sync_feeds(home, cfg) -> None:
               f"`python3 scripts/feeds.py sync --apply` вручну", file=sys.stderr)
 
 
+def reader_gate(adapter: str, explicit: bool, bw, src: dict) -> str:
+    """Error line when explicit blogwatcher has no validated reader binary (nothing read)."""
+    if adapter == "blogwatcher" and explicit and not bw:
+        raw = str((src or {}).get("bw_bin") or "").strip()
+        return (f"prep: reader binary {raw or 'blogwatcher-cli'} is not an existing executable "
+                f"file — set sources.bw_bin to one or install blogwatcher-cli; nothing read, "
+                f"state unchanged")
+    return ""
+
+
 def scan_step(args, adapter: str, adapter_explicit: bool, bw, db, home, cfg) -> str:
     """Returns the `scan: ...` summary line; calls auto_sync before scan."""
     if not args.no_scan and adapter == "blogwatcher" and adapter_explicit:

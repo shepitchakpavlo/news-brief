@@ -9,11 +9,6 @@ def env_home():
     return os.environ.get("NEWS_DIGEST_HOME")
 
 
-def env_input():
-    """$NEWS_DIGEST_INPUT or None."""
-    return os.environ.get("NEWS_DIGEST_INPUT")
-
-
 def env_get(name: str, default=None):
     """Any one declared variable (kept here so no other module touches os.environ)."""
     return os.environ.get(name, default)

@@ -20,6 +20,19 @@ def legacy_note(home: Path) -> str:
             f"бери шаблон (references/setup.md §4, §8)")
 
 
+def legacy_shadow_warnings(home: Path) -> bool:
+    """Warn when a default-home profile shadows a legacy ~/.hermes file; True for default home."""
+    legacy = home.expanduser().resolve() == Path(DEFAULT_HOME).expanduser().resolve()
+    if legacy:
+        for key, name in LEGACY_FILES.items():
+            own, old = home / f"{key}.md", Path(LEGACY_DIR, name).expanduser()
+            if own.exists() and old.exists():
+                print(f"prep: warning — {own} перекриває легасі {old}; якщо це шаблон, "
+                      f"а не твій профіль, перепиши його з легасі-файлу (references/setup.md §8)",
+                      file=sys.stderr)
+    return legacy
+
+
 def read_profile(p: Path, legacy: str = "") -> tuple:
     """(text, note): note — why the profile is empty (missing / unreadable)."""
     for cand in (p, Path(legacy).expanduser() if legacy else None):

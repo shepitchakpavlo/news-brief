@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.9.1 — 2026-12-21
+
+Merge-audit fixes for 3.9.0 (no behavior change beyond restoring the base reader-binary guard):
+- Declared the pre-v3 profile fallback (`~/.hermes/news-interests.md`, `~/.hermes/news-feedback.md`) in `metadata.hermes.permissions.read` and in the `Permissions and side effects` prose; qualified the "nothing else" claim.
+- Removed the dead `NEWS_DIGEST_INPUT` env declaration and `reader_env.env_input()` (no script read it).
+- Restored `prep.py` exit 2 (nothing read, state unchanged) when `sources.adapter: blogwatcher` is explicit and the reader binary is missing or not executable; the check runs before `--print-config`/`--no-scan` writes.
+- Clarified `feeds.py` exit codes: `list`/`fingerprint` need no explicit `sources.adapter` (exit 0); only `sync` exits 2 without it.
+- Contract suite: added regressions for the reader-binary guard, the legacy profile fallback, feeds exit-code behavior, declared permissions/env reads.
+
 ## 3.9.0 — 2026-12-21
 
 Merged the 3.8.0 redesign (from the `hermes-skills` line) into the published 3.7.2 base. The published base layout and its scanner-driven hardening stay; the redesign's single-owner mechanisms and contract suite are ported onto them.

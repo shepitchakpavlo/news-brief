@@ -237,8 +237,9 @@ python3 scripts/digest.py finish --file digest.md [--mode topic --no-read-all]
 Exit-коди (звіряються тестом із `digest.EXIT_CODES`):
 - `prep.py`: `0` ok; `1` не прочитано БД; `2` поганий каталог/використання, немає `config.yaml`
   (потрібен init), невалідний конфіг (рядок `prep: конфіг невалідний — «ключ»: …` на кожен),
-  `--date` не `YYYY-MM-DD`, або `cache/input_<date>.json` уже існує (не перезаписується) чи не
-  записується. У всіх exit-2 стан не змінюється.
+  немає валідного executable читача при явному `adapter: blogwatcher` (`sources.bw_bin` або
+  `blogwatcher-cli` у `PATH`), `--date` не `YYYY-MM-DD`, або `cache/input_<date>.json` уже існує
+  (не перезаписується) чи не записується. У всіх exit-2 стан не змінюється.
 - `finish.py`: `0` архів записано (цитовані статті позначено `read <id>` або позначення свідомо
   пропущено з причиною в stderr); `1` немає `bw` або якийсь `read <id>` упав (решта id усе одно
   пробується, архів уже є); `2` порожній текст / каталог недоступний /
@@ -248,7 +249,7 @@ Exit-коди (звіряються тестом із `digest.EXIT_CODES`):
 - `slots.py`: `0` ok; `2` невалідний вхід/конфіг/аргументи (невалідний `--config` YAML,
   невідоме ім'я в явному `quota`, `counts` не мапа/не цілі ≥ 0/порушено `X ≤ Z ≤ K ≤ Y`, биті
   плейсхолдери `labels.footer.*`, недоступний `--out`).
-- `feeds.py`: `0` ok (list/sync/fingerprint/selftest); `1` немає `bw` або `sync --apply` не додав частину фідів; `2` невалідний/нечитабельний конфіг або `sources.adapter` не задано явно.
+- `feeds.py`: `0` ok (list/sync/fingerprint/selftest); `1` немає `bw` або `sync --apply` не додав частину фідів; `2` невалідний/нечитабельний конфіг (будь-яка команда) або `sources.adapter` не задано явно лише для `sync` (`list`/`fingerprint` читають конфіг без читача й повертають `0`).
 - `news_fuzz_check.py`: `0` усі інваріанти тримаються; `1` є порушення.
 
 Свіжість, guard `read <id>` (предикат `COALESCE(is_read,0)=0`) і поведінка `--mode topic|urls`

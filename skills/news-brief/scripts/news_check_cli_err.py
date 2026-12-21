@@ -96,7 +96,33 @@ if HAS_YAML:
         _c3.close()
         open(os.path.join(_h3, "config.yaml"), "w", encoding="utf-8").write(
             "version: 1\nfeeds:\n  feeds: []\nsources:\n  adapter: blogwatcher\n"
-            "  bw_db: %s\n" % json.dumps(_db3))
+            "  bw_bin: %s\n"
+            "  bw_db: %s\n" % (json.dumps(sys.executable), json.dumps(_db3)))
         _r = _r13_run("prep.py", ["--no-scan"], home=_h3)
         assert _r.returncode == 0 and "feeds.feeds` порожній" in _r.stderr.decode("utf-8"), _r.stderr
+
+if HAS_YAML:
+    # M1 G3: explicit blogwatcher + missing/non-executable reader → exit 2 before reads/writes
+    with tempfile.TemporaryDirectory() as _td:
+        for _nm, _bw in (("g3miss", "/nonexistent-bw-m1"), ("g3noexec", os.path.join(_td, "noexec"))):
+            if _nm == "g3noexec":
+                open(_bw, "w", encoding="utf-8").write("x")
+            _h = _r13_home(_td, _nm, "version: 1\nsources:\n  adapter: blogwatcher\n"
+                                     "  bw_bin: %s\n" % json.dumps(_bw), profiles=False)
+            for _args in (["--no-scan"], ["--no-scan", "--print-config"]):
+                _r = _r13_run("prep.py", _args, home=_h)
+                assert _r.returncode == 2 and b"Traceback" not in _r.stderr and \
+                    b"not an existing executable" in _r.stderr, (
+                        _nm, _args, _r.returncode, _r.stderr)
+            assert not os.listdir(os.path.join(_h, "cache")), _nm
+    # M1 G4: feeds.py list/fingerprint need no explicit adapter; only sync exits 2
+    with tempfile.TemporaryDirectory() as _td:
+        _h = _r13_home(_td, "g4noad", "version: 1\nsources:\n  bw_db: %s\n"
+                      % json.dumps(os.path.join(_td, "none.db")), profiles=False)
+        for _cmd in ("list", "fingerprint"):
+            _r = _r13_run("feeds.py", [_cmd], home=_h)
+            assert _r.returncode == 0 and b"Traceback" not in _r.stderr, (
+                _cmd, _r.returncode, _r.stderr)
+        _r = _r13_run("feeds.py", ["sync"], home=_h)
+        assert _r.returncode == 2 and "не задано явно".encode() in _r.stderr, (_r.returncode, _r.stderr)
 

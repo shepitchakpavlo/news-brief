@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tempfile
 from pathlib import Path as _R14Path
 
@@ -38,7 +39,8 @@ if HAS_YAML:
         assert _r13_run("finish.py", ["--print-config"], home=_h).returncode == 2
         assert _r13_run("feeds.py", ["list"], home=_h).returncode == 2
         # mixed-case adapter normalized identically everywhere
-        _h2 = _r13_home(_td, "eq_case", "version: 1\nsources:\n  adapter: BlogWatcher\n",
+        _h2 = _r13_home(_td, "eq_case", "version: 1\nsources:\n  adapter: BlogWatcher\n"
+                                        "  bw_bin: %s\n" % json.dumps(sys.executable),
                         profiles=False)
         _hin2 = os.path.join(_td, "in2.json")
         json.dump({"candidates": [{"id": "y1", "tier": "yellow", "title": "інше"}],

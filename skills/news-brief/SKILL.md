@@ -1,7 +1,7 @@
 ---
 name: news-brief
 description: 'Use for news briefs: read, filter, tune; marks cited items read.'
-version: 3.9.0
+version: 3.9.1
 author: Hermes
 license: MIT
 allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"
@@ -11,13 +11,16 @@ metadata:
     tags: [News, Digest, Cron, RSS, Filtering, Research]
     related_skills: [blogwatcher, rss-feeds]
     permissions:
-      env: [NEWS_DIGEST_HOME, NEWS_DIGEST_INPUT, PATH]
+      env: [NEWS_DIGEST_HOME, PATH]
       read:
         - '$NEWS_DIGEST_HOME/**'
         - '$NEWS_DIGEST_HOME/config.yaml'
         - '$NEWS_DIGEST_HOME/interests.md'
         - '$NEWS_DIGEST_HOME/feedback.md'
         - '$NEWS_DIGEST_HOME/cache/**'
+        # pre-v3 profile fallback, read only with the default home when the own file is absent
+        - '~/.hermes/news-interests.md'
+        - '~/.hermes/news-feedback.md'
         - '~/.blogwatcher-cli/blogwatcher-cli.db'
       write:
         - '$NEWS_DIGEST_HOME/**'
@@ -64,8 +67,8 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 
 User-authorised; every path, environment variable and executable below is declared under `metadata.hermes.permissions` above:
 
-- **Environment variables read**: `NEWS_DIGEST_HOME` (data directory), `NEWS_DIGEST_INPUT` (optional input path for the simulation check) and `PATH` (reader binary lookup); all reads live in `scripts/reader_env.py` and are declared under `metadata.hermes.permissions` above. No other environment variable is read.
-- **Files**: the skill keeps its configuration (`config.yaml`, `interests.md`, `feedback.md`) and its per-run bookkeeping (seen topics, counters, the day's input and the archived digest) in `$NEWS_DIGEST_HOME` and `$NEWS_DIGEST_HOME/cache/` — all declared under `metadata.hermes.permissions` above (file table: `references/setup.md §3`). **Reader SQLite DB**: the scripts open the DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts, article reads and the per-article unread check, and the skill **writes** to that same DB through the reader binary — `feeds.py sync --apply` adds missing feeds (`add`), `prep.py` runs `scan` (unless `--no-scan` or `adapter: none`), and `finish.py` marks cited input articles read with one `read <id>` per article id (single-article and idempotent; no bulk `read-all`). That DB path (with its SQLite sidecar files) is the only file written outside `$NEWS_DIGEST_HOME` besides the self-check report, and is declared in `metadata.hermes.permissions.write` (as well as `read`). If `sources.bw_db` points anywhere else, the user approves that path explicitly. **Temp dir**: the optional self-check `--report PATH` writes one new markdown file only inside the system temp directory (`tempfile.gettempdir()`, declared as `$TMPDIR/**` in `metadata.hermes.permissions.write`); the file is created exclusively and existing files and symlinks are refused. Nothing else outside `$NEWS_DIGEST_HOME` is read or written.
+- **Environment variables read**: `NEWS_DIGEST_HOME` (data directory) and `PATH` (reader binary lookup via `shutil.which`); all reads live in `scripts/reader_env.py` and are declared under `metadata.hermes.permissions` above. No other environment variable is read.
+- **Files**: the skill keeps its configuration (`config.yaml`, `interests.md`, `feedback.md`) and its per-run bookkeeping (seen topics, counters, the day's input and the archived digest) in `$NEWS_DIGEST_HOME` and `$NEWS_DIGEST_HOME/cache/` — all declared under `metadata.hermes.permissions` above (file table: `references/setup.md §3`). **Legacy profile**: only with the default `$NEWS_DIGEST_HOME` (`~/.hermes/news-digest`) and when the own `interests.md`/`feedback.md` is absent, `prep.py` reads the pre-v3 fallback `~/.hermes/news-interests.md` / `~/.hermes/news-feedback.md` (both declared in `metadata.hermes.permissions.read`); an explicit home or `--home` never touches them. **Reader SQLite DB**: the scripts open the DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts, article reads and the per-article unread check, and the skill **writes** to that same DB through the reader binary — `feeds.py sync --apply` adds missing feeds (`add`), `prep.py` runs `scan` (unless `--no-scan` or `adapter: none`), and `finish.py` marks cited input articles read with one `read <id>` per article id (single-article and idempotent; no bulk `read-all`). That DB path (with its SQLite sidecar files) is the only file written outside `$NEWS_DIGEST_HOME` besides the self-check report, and is declared in `metadata.hermes.permissions.write` (as well as `read`). If `sources.bw_db` points anywhere else, the user approves that path explicitly. **Temp dir**: the optional self-check `--report PATH` writes one new markdown file only inside the system temp directory (`tempfile.gettempdir()`, declared as `$TMPDIR/**` in `metadata.hermes.permissions.write`); the file is created exclusively and existing files and symlinks are refused. Besides those two declared legacy profile files, nothing else outside `$NEWS_DIGEST_HOME` is read or written.
 - **Process**: invokes the configured feed-reader binary (`sources.bw_bin`, default `blogwatcher-cli`) as an argv list — no shell; the binary is validated as an existing executable file first.
 - **Network**: only through the agent's own `web_search` / `web_extract` tools, and only for URLs the run needs. No script in this skill opens a network connection or imports an HTTP client.
 - **Nothing else**: no other files, no remote code, no background daemon. Files in `$NEWS_DIGEST_HOME` are created only on the user's explicit request during init inside the user's own data directory; **nothing runs on a schedule unless the user creates the scheduler job themselves**. See `references/setup.md`.

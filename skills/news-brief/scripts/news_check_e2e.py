@@ -90,3 +90,43 @@ if HAS_YAML:
         assert len(_arch) == 1 and open(os.path.join(_h, "cache", _arch[0]), encoding="utf-8"
                                         ).read() == "- c1 https://a/1\n- c2 https://a/2\n", _arch
         assert _r13_run("digest.py", []).returncode == 2
+
+if HAS_YAML:
+    # M1 G1: default home reads the pre-v3 profile fallback only when own files are absent
+    import subprocess
+    from reader_env import env_map
+    from news_check_util import SCRIPTS
+    with tempfile.TemporaryDirectory() as _td:
+        _hd = os.path.join(_td, ".hermes")
+        _h = os.path.join(_hd, "news-digest")
+        os.makedirs(os.path.join(_h, "cache"))
+        open(os.path.join(_h, "config.yaml"), "w", encoding="utf-8").write(
+            "version: 1\nsources:\n  adapter: none\n")
+        open(os.path.join(_hd, "news-interests.md"), "w", encoding="utf-8").write(
+            "## Активні теми\n- LEGACY-INTERESTS-MARK\n")
+        open(os.path.join(_hd, "news-feedback.md"), "w", encoding="utf-8").write(
+            "## Правила\n- LEGACY-FEEDBACK-MARK\n")
+        _env = env_map()
+        _env.pop("NEWS_DIGEST_HOME", None)
+        _env["HOME"] = _td
+        _pp = os.pathsep.join(p for p in sys.path if p)
+        _env["PYTHONPATH"] = _pp    # keep yaml importable under the temp HOME
+        _r = subprocess.run([sys.executable, os.path.join(SCRIPTS, "prep.py"), "--no-scan"],
+                            capture_output=True, text=True, env=_env)
+        assert _r.returncode == 0, (_r.returncode, _r.stderr)
+        _fs = [f for f in os.listdir(os.path.join(_h, "cache")) if f.startswith("input_")]
+        assert len(_fs) == 1, _fs
+        _in = json.load(open(os.path.join(_h, "cache", _fs[0]), encoding="utf-8"))
+        assert "LEGACY-INTERESTS-MARK" in _in["interests"], _in["interests"]
+        assert "LEGACY-FEEDBACK-MARK" in _in["feedback"], _in["feedback"]
+        # explicit --home never reads the legacy fallback
+        _hx = os.path.join(_td, "other-home")
+        os.makedirs(os.path.join(_hx, "cache"))
+        open(os.path.join(_hx, "config.yaml"), "w", encoding="utf-8").write(
+            "version: 1\nsources:\n  adapter: none\n")
+        _r = _r13_run("prep.py", ["--no-scan", "--home", _hx],
+                      env_extra={"HOME": _td, "PYTHONPATH": _pp})
+        assert _r.returncode == 0, (_r.returncode, _r.stderr)
+        _fx = [f for f in os.listdir(os.path.join(_hx, "cache")) if f.startswith("input_")]
+        _inx = json.load(open(os.path.join(_hx, "cache", _fx[0]), encoding="utf-8"))
+        assert "LEGACY-" not in _inx["interests"] and "LEGACY-" not in _inx["feedback"], _inx

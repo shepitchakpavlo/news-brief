@@ -23,8 +23,9 @@ from news_config import (  # noqa: E402,F401
     home_dir, load_config, safe_stdio, sqlite_ro, valid_day, validate, validate_quotas,
 )
 from prep_input import build_payload, fetch_unread, print_config, write_input  # noqa: E402
-from prep_warn import language_warnings, legacy_note, read_profile  # noqa: E402
-from prep_scan import scan_step  # noqa: E402
+from prep_warn import (language_warnings, legacy_note, legacy_shadow_warnings,  # noqa: E402
+                       read_profile)
+from prep_scan import reader_gate, scan_step  # noqa: E402
 from reader_bin import resolve_reader_bin  # noqa: E402
 
 
@@ -78,14 +79,11 @@ def main(argv=None) -> int:
     # not needed and must not leak into the payload/output; binary is validated as executable.
     bw = resolve_reader_bin(str(src.get("bw_bin") or "")) if adapter == "blogwatcher" else None
     cfg["sources"]["bw_bin"] = str(bw) if bw else ""
-    legacy = home.expanduser().resolve() == Path(DEFAULT_HOME).expanduser().resolve()
-    if legacy:
-        for key, name in LEGACY_FILES.items():
-            own, old = home / f"{key}.md", Path(LEGACY_DIR, name).expanduser()
-            if own.exists() and old.exists():
-                print(f"prep: warning — {own} перекриває легасі {old}; якщо це шаблон, "
-                      f"а не твій профіль, перепиши його з легасі-файлу (references/setup.md §8)",
-                      file=sys.stderr)
+    gate = reader_gate(adapter, bool(cfg.get("_adapter_explicit")), bw, src)
+    if gate:
+        print(gate, file=sys.stderr)
+        return 2
+    legacy = legacy_shadow_warnings(home)
     if args.print_config:
         print_config(cfg)
         return 0

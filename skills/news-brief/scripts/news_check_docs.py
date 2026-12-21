@@ -106,3 +106,20 @@ for _d, _sub in (("scripts", SCRIPTS), ("assets", _ASSETS), ("references", _rfil
 for _dead in ("prep_config.py", "prep_validate.py"):
     assert _dead not in _SKILL_MD, ("stale bundled-file reference", _dead)
     assert not os.path.exists(os.path.join(SCRIPTS, _dead)), ("removed file still present", _dead)
+
+# M1 fixes: legacy profile reads declared, dead NEWS_DIGEST_INPUT removed, feeds exit wording
+assert "        - '~/.hermes/news-interests.md'" in _SKILL_MD, "legacy interests read not declared"
+assert "        - '~/.hermes/news-feedback.md'" in _SKILL_MD, "legacy feedback read not declared"
+assert "env: [NEWS_DIGEST_HOME, PATH]" in _SKILL_MD, "env permissions drifted"
+assert "NEWS_DIGEST_INPUT" not in _SKILL_MD, "dead env var still documented"
+assert "Nothing else outside `$NEWS_DIGEST_HOME` is read or written." not in _SKILL_MD, \
+    "unqualified read-scope claim is false (legacy profile)"
+_renv_src = open(os.path.join(SCRIPTS, "reader_env.py"), encoding="utf-8").read()
+assert "env_input" not in _renv_src and "NEWS_DIGEST_INPUT" not in _renv_src, _renv_src
+_oe, _ge = "os." + "environ", "get" + "env"
+for _fn in sorted(os.listdir(SCRIPTS)):
+    if _fn.endswith(".py") and _fn != "reader_env.py":
+        _src = open(os.path.join(SCRIPTS, _fn), encoding="utf-8").read()
+        assert _oe not in _src and _ge not in _src, ("env read outside reader_env", _fn)
+_feeds_ln = [ln for ln in _ex_blk.splitlines() if ln.startswith("- `feeds.py`")][0]
+assert "лише для `sync`" in _feeds_ln, _feeds_ln
