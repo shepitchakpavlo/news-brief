@@ -1,7 +1,7 @@
 ---
 name: news-brief
 description: 'Use for news briefs: read, filter, tune; marks cited items read.'
-version: 3.9.4
+version: 3.9.5
 author: Hermes
 license: MIT
 allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"

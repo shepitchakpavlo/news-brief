@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.9.5 — 2026-12-21
+
+- Publish-only fix: 3.9.4 upload was rejected by ClawHub checks (`remove_python_bytecode`): untracked `__pycache__/*.pyc` from test runs were bundled. No code changes; publish from a bytecode-free tree.
+
 ## 3.9.4 — 2026-12-21
 
 Round-M4 gap closure (tests only; no product behavior change):
