@@ -1,125 +1,106 @@
-# Installing and configuring news-brief
+# Встановлення та налаштування news-brief
 
-The skill contains no personal data. Everything that makes it "yours" is the `$NEWS_DIGEST_HOME`
-directory with three files: `config.yaml`, `interests.md`, `feedback.md`.
+Скіл не містить персональних даних. Усе, що робить його «твоїм» — каталог `$NEWS_DIGEST_HOME`
+з трьома файлами: `config.yaml`, `interests.md`, `feedback.md`.
 
-All commands below run from the skill directory. Once, first:
+Усі команди — з теки скіла:
 
 ```bash
-SKILL_DIR="$HOME/.hermes/skills/news-brief"   # the directory holding SKILL.md
+SKILL_DIR="$HOME/.hermes/skills/automation/news-brief"   # тека, де лежить SKILL.md
 cd "$SKILL_DIR"
 ```
 
----
+**Де що лежить** (щоб не шукати правило в двох місцях):
 
-## 1. Prerequisites
+| Тема | Джерело правди |
+|---|---|
+| Слот-бюджет, квоти, стелі, концесії, числа футера | `scripts/slots.py` (інваріанти — `scripts/news_sim_check.py`) |
+| Ключі, типи, дефолти, валідація config | `scripts/news_config.py` (дефолти = `assets/config.example.yaml`; валідатор `news_config.validate()`, реекспорт `prep.validate()`) · §5 нижче |
+| Схема входу/виходу `slots.py` | `assets/slots-input.schema.json`, `assets/slots-output.schema.json` |
+| Порядок кроків і exit-коди | `scripts/digest.py` (`ORDER`, `LIFECYCLE`, `EXIT_CODES`) · §6 нижче |
+| Питання init і порядок першого запуску | `SKILL.md` → Init |
+| Свіжість входу, позначення `read <id>`, state.json | `SKILL.md` → Finalizing, §11 нижче |
 
-| Thing | Why | Required |
+`references/setup.md §5` і `EXIT_CODES` звіряються з кодом контрактним тестом
+(`python3 scripts/news_sim_check.py`, docs-vs-code): тест падає, якщо таблиця ключів,
+дефолти або exit-коди розійшлися з `news_config.py` / `digest.py`.
+
+## 1. Передумови
+
+| Що | Навіщо | Обов'язково |
 |---|---|---|
-| Python ≥ 3.9 | `scripts/prep.py`, `scripts/finish.py`, the check | yes |
-| `sqlite3` (CLI) | manual DB inspection (optional — `finish.py` uses Python's `sqlite3`) | no |
-| PyYAML | reads `config.yaml` (`python3 -m pip install pyyaml`) | yes — if `config.yaml` exists and PyYAML is missing, `prep.py` exits 2 (fail-closed, defaults are not applied) |
-| `blogwatcher-cli` | article source (`sources.adapter: blogwatcher`) | no — `none` works (the agent then collects the articles itself; direct RSS/Atom feeds — the `rss-feeds` skill, modes `topic`/`urls`) |
-
-Check:
+| Python ≥ 3.9 | `scripts/prep.py`, `finish.py`, `feeds.py`, `slots.py`, чек | так |
+| `sqlite3` (CLI) | ручний scope-guard (за потреби) | ні, скіл читає БД сам |
+| PyYAML | читання `config.yaml` (`python3 -m pip install pyyaml`) | так — без `yaml` скрипти не читають `config.yaml`: exit 2 з повідомленням, де названо модуль `yaml` і точний інтерпретатор (`sys.executable`). Тихих дефолтів замість конфігу немає |
+| `blogwatcher-cli` | джерело статей (`sources.adapter: blogwatcher`) | ні — можна `none` |
 
 ```bash
-python3 -V && python3 -c "import yaml" 2>/dev/null || echo "PyYAML missing — config.yaml cannot be read"
+python3 -V && python3 -c "import yaml" 2>/dev/null || echo "PyYAML немає — скіл вийде exit 2, встанови: $(python3 -c 'import sys;print(sys.executable)') -m pip install pyyaml"
 command -v sqlite3
 ```
 
-## 2. blogwatcher-cli (feeds)
-
-Either way:
+## 2. blogwatcher-cli (стрічки)
 
 ```bash
 # Go
 go install github.com/JulienTant/blogwatcher-cli/cmd/blogwatcher-cli@latest
-
-# binary (macOS Apple Silicon; for others — the same URL with linux/darwin + arm64/amd64)
+# бінарник (macOS Apple Silicon; інші — той самий URL з linux/darwin + arm64/amd64)
 curl -sL https://github.com/JulienTant/blogwatcher-cli/releases/latest/download/blogwatcher-cli_darwin_arm64.tar.gz \
   | tar xz -C ~/.local/bin blogwatcher-cli
-```
-
-Docker (compose only; pinned tag + digest — never the mutable `latest`). Save as `compose.yaml`:
-
-```yaml
-services:
-  blogwatcher:
-    image: ghcr.io/julientant/blogwatcher-cli:0.2.1@sha256:e7a5d0cb2dcb94602ea89623236331219755bc4ff97ea4d3a9a7ae8a2ca7d36e
-    volumes: ["blogwatcher-cli:/data"]
-    environment: {BLOGWATCHER_DB: /data/blogwatcher-cli.db}
-    command: ["scan"]
-volumes:
-  blogwatcher-cli:
-```
-
-```bash
+# Docker — лише compose.yaml з pinned tag + digest (ніколи mutable `latest`):
+# services:
+#   blogwatcher:
+#     image: ghcr.io/julientant/blogwatcher-cli:0.2.1@sha256:e7a5d0cb2dcb94602ea89623236331219755bc4ff97ea4d3a9a7ae8a2ca7d36e
+#     volumes: ["blogwatcher-cli:/data"]
+#     environment: {BLOGWATCHER_DB: /data/blogwatcher-cli.db}
+#     command: ["scan"]
+# volumes:
+#   blogwatcher-cli:
 docker compose up -d
 ```
 
-Pin a specific tag and digest for the image; never run the floating `latest` tag — verify with
-`docker buildx imagetools inspect ghcr.io/julientant/blogwatcher-cli:<tag>`.
-
-Next, fill the feeds and point the config at the paths:
+Пін tag+digest перевіряй `docker buildx imagetools inspect ghcr.io/julientant/blogwatcher-cli:<tag>`.
 
 ```bash
-blogwatcher-cli add "Hacker News" "https://news.ycombinator.com/rss"   # or without a URL — auto-discovery
-blogwatcher-cli import feeds.opml                                       # in bulk, from OPML
-blogwatcher-cli blogs                                                   # verify
+blogwatcher-cli add "Hacker News" "https://news.ycombinator.com/rss"   # або без URL — авто-дискавері
+blogwatcher-cli import feeds.opml                                       # масово, з OPML
+blogwatcher-cli blogs                                                   # перевірка
 ```
 
-Default DB: `~/.blogwatcher-cli/blogwatcher-cli.db` (overridden by `--db` or `BLOGWATCHER_DB`).
-In the config that is `sources.bw_db`; the skill finds the binary itself — `blogwatcher-cli` in `PATH`.
-Leave `sources.bw_bin` empty (`""`) unless the reader is not in `PATH` — then write the full path
-as an override. The skill needs no `bw`.
+Дефолтна БД: `~/.blogwatcher-cli/blogwatcher-cli.db` (`--db` або `BLOGWATCHER_DB`). У конфігу це
+`sources.bw_db`; бінарник скіл шукає сам (`blogwatcher-cli` у `PATH`), `sources.bw_bin` лишай
+порожнім, хіба що читач не в `PATH` — тоді впиши повний шлях. Жодного `bw` скіл не потребує.
 
-Verify that the skill sees the reader:
-
-```bash
-command -v blogwatcher-cli
-```
-
-## 3. Data directory
+## 3. Каталог даних
 
 ```bash
-export NEWS_DIGEST_HOME="$HOME/.hermes/news-digest"   # default, may be left unset
+export NEWS_DIGEST_HOME="$HOME/.hermes/news-digest"   # дефолт, можна не задавати
 mkdir -p "$NEWS_DIGEST_HOME/cache"
 ```
 
-| File | Created by | Purpose |
+| Файл | Хто створює | Призначення |
 |---|---|---|
-| `config.yaml` | init (or you) | numbers, language, sections, source, delivery |
-| `interests.md` | init (or you) | profile: active topics, priorities, exclusions |
-| `feedback.md` | init (or you) | `+` / `-` / `~` rules |
-| `cache/input_<date>.json` | `scripts/prep.py` | run input (articles + rules + config) |
-| `cache/<date>.md` | `scripts/finish.py` | archive of the delivered digest |
-| `cache/state.json` | the agent after delivery | `seen_topics`, `seen_issue_ids`, `laws_empty_streak` |
+| `config.yaml` | init (або ти) | числа, мова, секції, джерело, доставка, labels, feeds |
+| `interests.md` | init (або ти) | профіль: активні теми, пріоритети, виключення |
+| `feedback.md` | init (або ти) | правила `+` / `-` / `~` |
+| `cache/input_<date>.json` | `scripts/prep.py` | вхід прогону (статті + профіль + конфіг) |
+| `cache/<date>.md` | `scripts/finish.py` | архів; повторний прогін того ж дня → `<date>-HHMMSS.md` |
+| `cache/state.json` | агент після доставки | `seen_topics`, `seen_issue_ids`, `laws_empty_streak` |
+| `cache/feeds_state.json` | `prep.py` / `feeds.py` | відбиток `interests.md` + `feeds.feeds` для авто-синку |
 
-`NEWS_DIGEST_HOME` unset → `~/.hermes/news-digest`, no error. The scripts read the variable themselves;
-the `--home DIR` flag overrides it for one call.
+`NEWS_DIGEST_HOME` не задана → `~/.hermes/news-digest`, без помилки; `--home DIR` перекриває на виклик.
 
-## 4. Initialisation
+## 4. Ініціалізація
 
-The skill starts by checking `$NEWS_DIGEST_HOME/config.yaml`. No file → mode **init**:
-the skill does not read feeds; it asks everything in one block and creates three files from `assets/*.example.*`:
+Немає `$NEWS_DIGEST_HOME/config.yaml` → режим **init**: скіл не читає фіди й ставить усі питання
+одним блоком (перелік і формулювання питань — `SKILL.md` → Init; ключі — §5). Потім створює три
+файли з `assets/*.example.*` і пропонує перший прогін.
 
-- the digest language;
-- how many items (`cap`, default 15);
-- **section names and order** (they go into `sections`; the five names in the example are a template — rename them to suit yourself);
-- the topics you care about, and what to exclude;
-- **who reads it**: role, country, work format, which decisions they need (fills "Who reads it" in `interests.md`);
-- **article source**: `blogwatcher` (whether it is installed, the path to the binary) or `none`.
-  No reader → `none`; leaving `blogwatcher` without a reader installed is not allowed — the first run fails.
-  Direct RSS/Atom feeds are **not** an `adapter`: the `rss-feeds` skill reads them in `topic`/`urls` modes,
-  and the schema has no key for a feed list (so `adapter: rss` is rejected with an explanation);
-- where to deliver.
+**Легасі-профіль** (`~/.hermes/news-interests.md`, `~/.hermes/news-feedback.md`) при дефолтному
+каталозі: імпортуй його (`cp`), не заводь шаблон поверх; якщо є і шаблон, і легасі — `prep.py`
+попереджає, що шаблон перекриває справжній профіль.
 
-**Already have profile files elsewhere?** The skill reads profile files only from `$NEWS_DIGEST_HOME` (the reader DB is separate — §8). If your
-`interests.md` / `feedback.md` live in another directory, copy them into `$NEWS_DIGEST_HOME` yourself
-(§8) instead of copying the templates.
-
-The same thing by hand (from the skill directory, `$SKILL_DIR` from §1):
+Вручну те саме:
 
 ```bash
 export NEWS_DIGEST_HOME="$HOME/.hermes/news-digest"
@@ -130,57 +111,59 @@ cp "$SKILL_DIR/assets/feedback.example.md"   "$NEWS_DIGEST_HOME/feedback.md"
 $EDITOR "$NEWS_DIGEST_HOME/config.yaml"
 ```
 
-The example is a template: replace the `<…>` placeholders in `interests.md` with your own answers
-(no author persona ships there).
-
-Verify that the config reads the way the skill will read it:
+Приклад — шаблон: у `interests.md` заміни ВЕСЬ вміст тем/пріоритетів/виключень (не лише `<…>`),
+у `feedback.md` — усі правила під `## Правила`.
 
 ```bash
-python3 scripts/prep.py --print-config
+python3 scripts/prep.py --print-config   # розв'язаний конфіг; невалідний → exit 2 з назвою ключа
+python3 scripts/prep.py                  # перший вхід; нічого не позначає прочитаним
 ```
 
-First run (creates the input, marks nothing as read):
+## 5. config.yaml — ключі, типи, дефолти
 
-```bash
-python3 scripts/prep.py
-# news-prep: scan: exit 0 · ...
-# news-prep: unread 128 of 12 feeds
-# news-prep: → ~/.hermes/news-digest/cache/input_YYYY-MM-DD.json
-```
+Повний розібраний конфіг — `assets/config.example.yaml` (він же єдине джерело дефолтів).
+Відсутній ключ → дефолт звідти; невідомий → warning у stderr. **Невірний тип/значення →
+`prep.py` exit 2 з назвою ключа** (валідатор — `prep.validate()`; це єдине місце, де правила
+валідації існують). `--print-config` додає обчислені поля (`sources.bw_bin` абсолютним шляхом і
+`_resolved: {db, db_is_default, adapter_explicit}`) — їх не треба копіювати в `config.yaml`.
 
-Without `config.yaml`, `prep.py` does not work: exit 2, "init needed", no DB read, no `scan`.
-Exception for tests — explicit `--force-defaults`.
+| Ключ | Тип / дефолт | Що робить |
+|---|---|---|
+| `version` | int `1` | версія схеми; підтримується лише `1` |
+| `language` | str `uk` | мова дайджесту; вибирає набір `labels` (`uk` — приклад, `en` — нижче) |
+| `cap` | int ≥ 1 · `15` | максимум пунктів у ВСІХ секціях разом; стеля, не ціль |
+| `freshness_hours` | число > 0 · `12` | вхід, старший за це (за `generated_at`, UTC), не архівується |
+| `security_ceiling` | int ≥ 1, ≤ `cap` · `3` | тверда стеля безпекових кластерів; мусить дорівнювати `quotas.security.max_slots` |
+| `sections` | непорожній list[str] · 5 назв прикладу | назви й порядок секцій; перша секція — `laws_empty_streak` |
+| `sources.adapter` | `blogwatcher` \| `none` · `blogwatcher` | джерело статей; `scan`/авто-синк/`read <id>` — лише коли задано **явно** |
+| `sources.bw_bin` | str `""` | порожньо = `blogwatcher-cli` з `PATH`; явний шлях — перевизначення |
+| `sources.bw_db` | str · `~/.blogwatcher-cli/blogwatcher-cli.db` | SQLite читача (`~` розгортається) |
+| `quotas.fx` | мапа: `pattern`, `min_slots` ≥ 1 (`1`), `max_slots` ≥ `min_slots` (`2`), ≤ `cap` | квота `fx`: `min_slots` гарантія проти не-🔴 виселення, `max_slots` — стеля на кінцевий дайджест |
+| `quotas.security` | мапа: `pattern`, `min_slots` ≥ 1 (`1`), `max_slots` = `security_ceiling` (`3`) | квота безпеки; `max_slots` мусить дорівнювати `security_ceiling` |
+| `quotas.niche` | ОПЦІЙНА мапа: `pattern`, `min_slots` 0 або 1 (`0`), `max_slots` 1, `seen_key` (`seen_issue_ids`) | квота рівня 🟡+; без неї рівень не існує; `min_slots` 1 — гарантований слот проти ordinary, `pattern` діє лише для не-🔴 |
+| `quotas.arbiter` | лише `fx_over_security` | хто бере останній спірний слот FX vs security |
+| `delivery.target` | `local` \| `origin` \| `bot-chat` \| `telegram:<id>` · `local` | `<id>` може бути від'ємним (група/супергрупа) |
+| `labels.*` | мапа · приклад `uk` | усі видимі рядки: `no_items`, `fact`, `so_what`, `source`, `unverified`, `sections.{out_of_profile,recheck,proposals}`, `footer.{formula,cap_all_red,fx_took_last_slot,quota_cluster_cut,ceiling_reason}` |
+| `feeds.auto_sync` | bool · `true` | авто-синк фідів у `prep.py` (лише явний `blogwatcher`, непорожній `feeds.feeds`, без `--no-scan`) |
+| `feeds.feeds` | list мап `{name, url, topic?}` · `[]` | фіди читача; `url` — адреса стрічки, `topic` — необов'язковий рядок без `<…>` |
 
-## 5. config.yaml — every key in full
+**`quotas.*.pattern`**: непорожній список рядків; кожен рядок тримиться (`strip()`) і матчиться без
+регістру як підрядок у `title + tags` кластера (порожні/пробільні елементи не матчать; валідатор
+їх не приймає) (заголовок і теги-категорії його канонічної статті; поля `summary` у вході
+`prep.py` немає; секція й джерело НЕ перевіряються). `quotas.niche` — рівень 🟡+, тому niche-патерн
+(і явний `quota: ["niche"]`) діє лише для не-🔴 кандидатів. Явний `quota` — лише відомі імена
+(`fx`/`security`/`niche`); невідоме ім'я → `slots.py` exit 2. Матчинг і вся арифметика квот — `scripts/slots.py`;
+приклад — `scripts/news_sim_check.py`. `pattern` має бути мовою твоїх стрічок: при `language` ≠ `uk`
+`prep.py` попереджає про кириличні `pattern`.
+Розміщення пунктів: 🟡+/niche і security ідуть у секцію за темою; якщо жодна
+налаштована секція не підходить — у першу з `sections`.
 
-| Key | Type | Default | What it does / what it affects |
-|---|---|---|---|
-| `version` | int | `1` | schema version; change it only together with the skill |
-| `language` | str | `en` | digest language: section headings, badges, footer |
-| `cap` | int ≥ 1 | `15` | maximum items across ALL sections combined; a ceiling, not a target. `0`, a negative, a fractional value or a string → exit 2: such a cap yields an empty digest |
-| `freshness_hours` | int | `12` | input older than this (by `generated_at`, UTC) is not archived and nothing is marked read, writes no `state.json` |
-| `security_ceiling` | int ≥ 0, ≤ `cap` | `3` | hard ceiling on security clusters; cuts both 🔴 and refill; must equal `quotas.security.max_slots`. Greater than `cap` → exit 2 (a ceiling cannot exceed the budget) |
-| `sections` | list[str] | the 5 sections in the example | section names and order; the FIRST section gets the `laws_empty_streak` rule |
-| `sources.adapter` | str | `blogwatcher` | `blogwatcher` — `prep.py` scans and reads the DB; `none` — the agent collects articles by hand. Other values → exit 2; direct RSS/Atom feeds are read by the `rss-feeds` skill in `topic`/`urls` modes (the schema has no key for a feed list, so `adapter: rss` is rejected with an explanation) |
-| `sources.bw_bin` | path | `""` | empty → `blogwatcher-cli` from `PATH`; an explicit path is an override (optional); `~` is expanded |
-| `sources.bw_db` | path | `~/.blogwatcher-cli/blogwatcher-cli.db` | the reader's SQLite DB; used for `scan` data and the per-article unread check |
-| `quotas.<name>.pattern` | list[str] | — | substrings (case-insensitive) that make a candidate "quota-own" |
-| `quotas.<name>.min_slots` | int | — | guarantee: that many slots the candidate takes among non-🔴 items, if the candidate exists |
-| `quotas.<name>.max_slots` | int | — | ceiling for this quota in the final digest |
-| `quotas.arbiter` | str | `fx_over_security` | who takes the last shared slot; no other value is supported |
-| `quotas.niche` | map | none | OPTIONAL third quota, the sole owner of the 🟡+ tier; without it the tier does not appear |
-| `quotas.niche.seen_key` | str | `seen_issue_ids` | key in `state.json` so the same issue is not published twice; must match the key the agent writes to `state.json` (the older `seen_js_issues` is read as an alias) |
-| `delivery.target` | str | `local` | `local` — save only; `origin` / `bot-chat` / `telegram:<id>` — push |
-| `labels.*` | map | the `en` set | every visible string: `fact`, `so_what`, `source`, `unverified`, `no_items`, `sections.{out_of_profile,recheck,proposals}`, `footer.{formula,cap_all_red,fx_took_last_slot,quota_cluster_cut}`. Read by the AGENT; the scripts only echo them and render nothing |
-
-**`language` is not a dead key, but neither is it a translator.** It selects the `labels` bundle: `uk` and `en`
-are built in (both ship here — the `en` set is the default, the `uk` pack is the section below); for any other
-language write the strings yourself into `labels`. The scripts (`prep.py`, `finish.py`) do not use `language`/`labels`: they generate no digest text, so an English profile
-gets the language you asked for only once `labels` holds the matching strings — copy the `en` or
-`uk` bundle below (never hand the agent an empty `labels` map). This is the most common first-setup mistake.
+**`labels`** читає агент (і `slots.py` для футера/концесії). `language` лише вибирає набір:
+`uk` — у `assets/config.example.yaml`, `en` — нижче. Інша мова → впиши всі ключі сам. Якщо
+`language` ≠ `uk`, а `labels` немає/неповний — `prep.py` попереджає, що рядки лишаться українськими.
 
 ```yaml
-# English bundle (the default in assets/config.example.yaml)
+# англійський набір
 language: en
 labels:
   no_items: "none"
@@ -194,252 +177,222 @@ labels:
     proposals: "📌 Profile suggestions"
   footer:
     formula: "picked {X} of {K} clusters (of {Y} articles; relevant clusters {Z}; dropped {Z_minus_X})"
-    cap_all_red: "FX/security quota conceded: cap is all 🔴"
-    fx_took_last_slot: "security quota conceded: FX took the last slot"
-    quota_cluster_cut: "FX/security quota conceded: quota 🔴 cluster was cut ({reason})"
+    cap_all_red: "quota conceded: cap is entirely 🔴"
+    fx_took_last_slot: "security quota conceded: the last slot went to FX"
+    quota_cluster_cut: "quota conceded: the quota's own 🔴 cluster was cut ({reason})"
     ceiling_reason: "security ceiling ≤{security_ceiling}"
 ```
 
-### Ukrainian label bundle (`language: uk`)
-
-Optional language pack for a Ukrainian digest. Copy this block into `config.yaml` instead of the English
-one above — the keys and structure are identical to `assets/config.example.yaml`:
+Приклади налаштувань:
 
 ```yaml
-language: uk
-labels:
-  no_items: "немає"
-  fact: "Факт:"
-  so_what: "І що тепер?"
-  source: "Джерело"
-  unverified: "⚠️ не верифіковано"
-  sections:
-    out_of_profile: "🧪 Поза профілем"
-    recheck: "🔁 Ре-перевірка"
-    proposals: "📌 Пропозиції по профілю"
-  footer:
-    formula: "відібрано {X} з {K} кластерів (зі {Y} статей; релевантних кластерів {Z}; відсіяно {Z_minus_X})"
-    cap_all_red: "квота FX/безпеки поступилася: cap повністю 🔴"
-    fx_took_last_slot: "квота безпеки поступилася: останній слот пішов FX"
-    quota_cluster_cut: "квота FX/безпеки поступилася: 🔴-кластер квоти вирізано ({reason})"
-    ceiling_reason: "стеля безпеки ≤{security_ceiling}"
-```
-
-Reading rules: missing key → default from `assets/config.example.yaml` (that file is the single source of
-defaults, `sections` and `quotas` included); unknown key → warning on stderr and ignored; `~` is expanded;
-`sources`/`delivery` nesting is one level deep.
-
-**A wrong type or value is an error, not a warning.** `prep.py` validates `cap` (integer ≥ 1),
-`security_ceiling` (integer ≥ 0 and ≤ `cap`), `freshness_hours` (number > 0), `language` (a non-empty string),
-`sections` (a non-empty list of strings), `sources.adapter` (`blogwatcher` | `none`), `quotas.arbiter`
-(only `fx_over_security` — any other value would mean quietly working against the config) and
-`quotas.security.max_slots` (must equal `security_ceiling`: it is one limit, and two different
-numbers make the behaviour undefined), and for every
-violated key it writes the line `prep: invalid config — <key>: …`
-and exits with code **2**, reading neither the DB nor `scan`. The reason: `cap: 0` used to be accepted silently and the digest came out empty and was archived. A config check without
-such an error does not exist: `--print-config` also fails with code 2 when the config is invalid.
-
-Example settings:
-
-```yaml
-# shorter digest, fresher input
+# коротший дайджест, свіжіший вхід
 cap: 10
 freshness_hours: 6
 
-# no reader — the agent fetches RSS/links itself
+# без читача — агент бере RSS/посилання сам
 sources:
   adapter: none
 
-# a specialised 🟡+ tier quota (e.g. releases of one project)
+# спеціалізована квота рівня 🟡+ (наприклад, релізи одного проєкту)
 quotas:
   niche:
-    pattern: ["release", "launch"]
+    pattern: ["release", "реліз"]
     min_slots: 0
     max_slots: 1
     seen_key: seen_issue_ids
 ```
 
-## 6. Scripts
-
-Every call runs from the skill directory (`cd "$SKILL_DIR"`, §1); relative `scripts/…` paths do not work outside it.
-
-`scripts/prep.py` imports the shipped helper modules `scripts/prep_config.py` (load/merge),
-`scripts/prep_validate.py` (validation), `scripts/prep_input.py` (reader DB + input JSON)
-and `scripts/reader_env.py` (environment reads) — keep all five together in the skill
-directory; the CLI flags below are unchanged.
+## 6. Скрипти
 
 ```bash
 python3 scripts/prep.py --help
-python3 scripts/prep.py                 # scan + unread → cache/input_<date>.json
-python3 scripts/prep.py --no-scan       # no network request (only what is already in the DB)
-python3 scripts/prep.py --print-config  # resolved config (JSON), then exit
-python3 scripts/prep.py --force-defaults # no config.yaml, defaults only — tests only
+python3 scripts/prep.py                 # scan + непрочитані → cache/input_<date>.json
+python3 scripts/prep.py --no-scan       # без scan і авто-синку фідів
+python3 scripts/prep.py --print-config  # розв'язаний конфіг (JSON) або exit 2
+python3 scripts/prep.py --force-defaults  # без config.yaml на дефолтах — лише тести
 
 python3 scripts/finish.py --help
-python3 scripts/finish.py --file digest.md                 # archive + mark briefed articles read (by id)
-python3 scripts/finish.py --file digest.md --no-read-all   # archive only; mark nothing read
+python3 scripts/finish.py --file digest.md                 # архів + read <id> цитованих статей
+python3 scripts/finish.py --file digest.md --mode topic --no-read-all  # topic/urls
+python3 scripts/finish.py --file digest.md --no-read-all   # лише архів, нічого не позначає
 cat digest.md | python3 scripts/finish.py --stdin
-python3 scripts/finish.py --print-config                   # home · archive_dir · adapter · bw_bin
+python3 scripts/finish.py --print-config
 
-python3 scripts/news_sim_check.py                        # slot-budget arithmetic, changes no state
-python3 scripts/news_sim_check.py --cap 5 --ceiling 1    # the same scenarios with other parameters
-python3 scripts/news_sim_check.py --report "$TMPDIR/sim.md"  # markdown report; temp dir only, never overwrites, else exit 2
+python3 scripts/slots.py --input candidates.json [--config config.yaml]  # відбір (SKILL.md → Selection contract)
+python3 scripts/news_sim_check.py       # контракт слот-бюджету, стан не змінює (кличе фуз)
+python3 scripts/news_sim_check.py --cap 5 --ceiling 1
+python3 scripts/news_sim_check.py --report /tmp/sim.md
+python3 scripts/news_fuzz_check.py      # seeded інваріант-фуз slots.py (5000 прогонів, exit 1 при порушенні)
+python3 scripts/feeds.py selftest       # без мережі й БД
+
+python3 scripts/digest.py prep [--no-scan] [--print-config]   # єдина точка входу: forwards to prep.py
+python3 scripts/digest.py select --input candidates.json --config "$NEWS_DIGEST_HOME/config.yaml"
+python3 scripts/digest.py finish --file digest.md [--mode topic --no-read-all]
 ```
 
-Exit codes of `prep.py`: `0` — ok; `1` — DB/input not read; `2` — bad directory/usage,
-no `config.yaml` (init needed) or **invalid config** (a `prep: invalid config — <key>: …` line
-per broken key). In every exit-2 case the state is unchanged.
-`finish.py`: `0` — archive written, and either per-article marking ran or it was **deliberately skipped**
-(`read skipped: <reason>` on stderr); `1` — no `bw` or a `read` command failed (the archive is already
-there; remaining ids were still attempted); `2` — no input, empty text, directory unavailable (no archive);
-`3` — the input is stale (older than `freshness_hours`: no archive, nothing marked read).
+Порядок lifecycle: `prep → select → доставка → finish (архів + guarded read <id> цитованих статей) → state.json`
+(`digest.LIFECYCLE`); підкоманди й exit-коди — `digest.ORDER` / `digest.EXIT_CODES`.
 
-Per-article marking in `finish.py` (no bulk `read-all` is ever issued): it takes the article ids from
-`cache/input_<date>.json` whose URLs are cited in the archive, re-checks **on one DB handle** that those
-ids are still unread (`SELECT id FROM articles WHERE is_read=0 AND id IN (...)`), and calls
-`blogwatcher-cli --db DB read <id>` only for that intersection. Newly arrived articles are never touched.
-It skips marking (archive written, exit 0, reason on stderr) when the adapter is not `blogwatcher`, when
-`cache/input_<date>.json` is missing, when the archive contains no `- ` item, when the input has no article
-URLs or the archive cites none of those URLs, when the input has articles without an integer `id` (older
-input format), or when the unread set cannot be read from the DB. A failed `read` does not abort the rest;
-stdout gets `read: N marked, M skipped (already read or gone), K failed` and the exit code is 1 only if any
-`read` command errored. Note there is no global unread-count gate any more: the race it guarded against
-(bulk marking of articles outside the input) cannot happen because only cited input ids are marked.
+Exit-коди (звіряються тестом із `digest.EXIT_CODES`):
+- `prep.py`: `0` ok; `1` не прочитано БД; `2` поганий каталог/використання, немає `config.yaml`
+  (потрібен init), невалідний конфіг (рядок `prep: конфіг невалідний — «ключ»: …` на кожен),
+  `--date` не `YYYY-MM-DD`, або `cache/input_<date>.json` уже існує (не перезаписується) чи не
+  записується. У всіх exit-2 стан не змінюється.
+- `finish.py`: `0` архів записано (цитовані статті позначено `read <id>` або позначення свідомо
+  пропущено з причиною в stderr); `1` немає `bw` або якийсь `read <id>` упав (решта id усе одно
+  пробується, архів уже є); `2` порожній текст / каталог недоступний /
+  невалідний `--date` (не `YYYY-MM-DD`) / невалідний конфіг (архіву немає); `3` вхід застарілий,
+  невалідний або відсутній за наявних інших при явному `--date` — лише в `--mode digest` (архів не
+  записано, нічого не позначено).
+- `slots.py`: `0` ok; `2` невалідний вхід/конфіг/аргументи (невалідний `--config` YAML,
+  невідоме ім'я в явному `quota`, `counts` не мапа/не цілі ≥ 0/порушено `X ≤ Z ≤ K ≤ Y`, биті
+  плейсхолдери `labels.footer.*`, недоступний `--out`).
+- `feeds.py`: `0` ok (list/sync/fingerprint/selftest); `1` немає `bw` або `sync --apply` не додав частину фідів; `2` невалідний/нечитабельний конфіг або `sources.adapter` не задано явно.
+- `news_fuzz_check.py`: `0` усі інваріанти тримаються; `1` є порушення.
 
-## 7. Scheduler
+Свіжість, guard `read <id>` (предикат `COALESCE(is_read,0)=0`) і поведінка `--mode topic|urls`
+описані в `SKILL.md` → Finalizing і нижче (§11); `finish.py` застосовує їх сам.
 
-**Hermes cron** (the main path):
+## 7. Планувальник
+
+**Hermes cron**:
 
 ```
 cronjob_manage action=create
-  name: weekly-news-brief
-  schedule: "0 8 * * 1"                # every Monday 08:00
+  name: weekly-news-digest
+  schedule: "0 8 * * 1"
   skills: [news-brief]
   prompt: >
-    Build the weekly digest per the news-brief skill, mode digest.
-    NEWS_DIGEST_HOME=$HOME/.hermes/news-digest. Deliver locally, then finish.py.
+    Зроби тижневий дайджест за скілом news-brief, режим digest.
+    NEWS_DIGEST_HOME=$HOME/.hermes/news-digest.
+    Доставку зроби за delivery.target у config.yaml (local = лише зберегти;
+    origin / bot-chat / telegram:<id> = push), потім finish.py.
 ```
 
-- `cronjob_manage action=update` **replaces the prompt wholesale** — pass the full text, and do not pass
-  the fields you are not changing (`skills`, `schedule`) at all.
-- Delivery comes from `delivery.target`, not from assumptions; `local` = save only.
-- Check after edits: read the job definition back and confirm the prompt survived in full.
+- `cronjob_manage action=update` **замінює промпт цілком** — передавай повний текст; поля, які не
+  змінюєш (`skills`, `schedule`), не передавай узагалі.
+- Доставка — з `delivery.target`, не з припущень (`local` = лише зберегти).
+- Після правок прочитати визначення джоби й переконатися, що промпт зберігся повністю.
 
-**System cron** (without Hermes):
+**Системний cron** (без Hermes):
 
 ```cron
-30 7 * * 1  NEWS_DIGEST_HOME=$HOME/.hermes/news-digest \
-  /usr/bin/python3 $HOME/.hermes/skills/news-brief/scripts/prep.py >> $HOME/.hermes/news-digest/cache/prep.log 2>&1
+30 7 * * 1  mkdir -p "$HOME/.hermes/news-digest/cache" && \
+  NEWS_DIGEST_HOME=$HOME/.hermes/news-digest \
+  /usr/bin/python3 $HOME/.hermes/skills/automation/news-brief/scripts/prep.py >> $HOME/.hermes/news-digest/cache/prep.log 2>&1
 ```
 
-`prep.py` in system cron only prepares the input — selection, verification and the text are the agent's work
-(in Hermes cron it is the same run).
+## 8. Міграція зі старої розкладки
 
-## 8. Moving files from an older layout
-
-The skill reads and writes under `$NEWS_DIGEST_HOME` (`config.yaml`, `interests.md`,
-`feedback.md`, `cache/*`). Additionally it opens the reader SQLite DB at `sources.bw_db`
-(default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts and
-article reads, and invokes the configured reader binary (`sources.bw_bin`, default
-`blogwatcher-cli`) via an argv list without a shell — that binary's `scan`, `add` and
-`read` can modify the same DB, so point `bw_db` at a dedicated database if you need
-isolation; those DB writes are declared under `metadata.hermes.permissions.write`. The optional
-self-check `--report` writes one new file inside the temp directory (`tempfile.gettempdir()`) only,
-also declared. Nothing else outside `$NEWS_DIGEST_HOME` is read or written. If older profile or
-history files sit elsewhere, copy them in yourself:
+| Старе | Нове | Що робити |
+|---|---|---|
+| `~/.hermes/news-interests.md` | `$NEWS_DIGEST_HOME/interests.md` | скопіювати |
+| `~/.hermes/news-feedback.md` | `$NEWS_DIGEST_HOME/feedback.md` | скопіювати |
+| `~/.hermes/cache/news-digest/input_*.json`, `<date>.md` | `$NEWS_DIGEST_HOME/cache/` | скопіювати, якщо потрібна історія |
+| `~/.hermes/cache/news-digest/state.json` | `$NEWS_DIGEST_HOME/cache/state.json` | скопіювати, щоб не втратити `seen_topics` |
+| `~/.hermes/scripts/news_digest_prep.py` / `_finish.py` | `scripts/prep.py` / `finish.py` | старі лишити на місці |
 
 ```bash
 mkdir -p "$NEWS_DIGEST_HOME/cache"
-# replace the sources with your own older files if you have them
-cp /path/to/old/interests.md "$NEWS_DIGEST_HOME/interests.md"
-cp /path/to/old/feedback.md  "$NEWS_DIGEST_HOME/feedback.md"
-cp /path/to/old/cache/state.json "$NEWS_DIGEST_HOME/cache/" 2>/dev/null || true
+cp ~/.hermes/news-interests.md "$NEWS_DIGEST_HOME/interests.md"
+cp ~/.hermes/news-feedback.md  "$NEWS_DIGEST_HOME/feedback.md"
+cp ~/.hermes/cache/news-digest/state.json "$NEWS_DIGEST_HOME/cache/" 2>/dev/null || true
 ```
 
-**One thing you will have to create: `config.yaml`.** Without it `prep.py` exits with code 2 and reads
-nothing — that is protection against someone else's profile, not a breakage. `config.yaml` is never
-imported automatically: copy `assets/config.example.yaml` and fill it in (§4, §5).
+`config.yaml` створити все одно треба: без нього `prep.py` exit 2 і нічого не читає. Явно заданий
+не-дефолтний `NEWS_DIGEST_HOME` ізольований — легасі-шляхи тоді не читаються. Дефолтний каталог
+читає легасі-файли, доки немає нових; нові мають приоритет. `state.json`: легасі-ключ
+`seen_js_issues` читається як `seen_issue_ids`. Старі числа в `feedback.md` ігноруються.
 
-What is worth checking after moving files:
-1. Numbers: `cap`, `security_ceiling` and quotas live in `config.yaml` only. A line carrying a number in
-   `feedback.md` is ignored (see `assets/feedback.example.md`).
-2. Sections: list the section names you want, in order, in `sections`.
-3. `state.json`: if the file has the older key `seen_js_issues`, it is read as `seen_issue_ids`.
-4. A run: `prep.py` → digest → `finish.py`.
-
-## 9. Post-install check
+## 9. Перевірка після встановлення
 
 ```bash
-cd "$SKILL_DIR"                                        # the skill directory, §1
-python3 scripts/news_sim_check.py; echo "exit=$?"      # must be exit=0
-python3 scripts/news_sim_check.py --cap 5 --ceiling 1; echo "exit=$?"   # also 0, different output
-python3 scripts/prep.py --print-config | head -20      # the config reads; exit 2 = invalid config
-python3 scripts/prep.py                                # input created
-python3 scripts/finish.py --help >/dev/null; echo $?   # 0
+cd "$SKILL_DIR"
+python3 scripts/news_sim_check.py; echo "exit=$?"        # має бути 0
+python3 scripts/news_sim_check.py --cap 5 --ceiling 1; echo "exit=$?"
+python3 scripts/feeds.py selftest; echo "exit=$?"
+python3 scripts/prep.py --print-config; echo "exit=$?"   # ПІСЛЯ init; до init exit 2 — очікувано
+python3 scripts/prep.py
+python3 scripts/finish.py --help >/dev/null; echo $?
 ```
 
-The two `news_sim_check.py` runs with different `--cap`/`--ceiling` must print different `A:/B:/C:` lines;
-if there is no difference, the check is not wired to the config. `--print-config` is now a real
-validation: an invalid `config.yaml` gives exit 2 naming the key, not a neat JSON of defaults.
+Два прогони `news_sim_check.py` з різними `--cap`/`--ceiling` мусять друкувати різні `A:/B:/C:/D:`.
 
-The `prep.py` step only makes sense after init (§4): without `config.yaml` it deliberately exits with code 2
-and reads nothing. That is not an install failure — it is protection against someone else's profile.
+## 10. Якщо не працює
 
-## 10. If it does not work
-
-The scripts read `language`/`labels` but never render digest text; their own stderr messages are plain English. Match on the key part (the quoted term, the exit code).
-
-| Symptom | Cause | Fix |
+| Симптом | Причина | Лік |
 |---|---|---|
-| `prep: ... missing — init needed` (exit 2) | no `config.yaml` | init (§4) or `cp "$SKILL_DIR/assets/config.example.yaml" "$NEWS_DIGEST_HOME/config.yaml"` |
-| `config.yaml` is there, but numbers/sections look "default" | no PyYAML | `python3 -m pip install pyyaml` |
-| `prep: PyYAML required to read config.yaml ...` (exit 2) | no `yaml` while `config.yaml` exists | `python3 -m pip install pyyaml` — the script fails closed and reads nothing |
-| `warning — unknown config key` | a typo in a key | compare with the §5 table |
-| `invalid config — cap: an integer ≥ 1` (exit 2) | zero, a fractional value, a string or `cap ≤ 0` | set an integer ≥ 1 (§5); `security_ceiling` cannot be greater than `cap` |
-| `invalid config — sources.adapter: blogwatcher or none` (exit 2) | `rss` or a typo in the adapter | `blogwatcher` or `none`; direct feed URLs — the `rss-feeds` skill, modes `topic`/`urls` |
-| `read skipped: adapter ... — not blogwatcher` | adapter `none`, the reader's queue is not the run's source | normal: archive written, nothing marked read |
-| `read skipped: input has articles without an integer id` | the input is from an older skill version | normal: archive written, nothing marked; re-run `prep.py` to rebuild the input with ids |
-| `read: N marked, M skipped (already read or gone), K failed` | summary of per-article marking | if `K > 0`, `finish.py` exits 1; the archive is already written, re-run `finish.py` or mark the failed ids by hand |
-| `ERROR reading the blogwatcher DB` | wrong `sources.bw_db`, or the reader never ran `scan` | `blogwatcher-cli scan`, check the path |
-| `scan: skipped (nothing ...)` | wrong `sources.bw_bin` | `command -v blogwatcher-cli`, write the path in |
-| `finish: bw not found or not executable ... — nothing marked read` | `sources.bw_bin` does not exist or is not executable | fix the path or use `--no-read-all` |
-| `read skipped: ... cites none of the input's article URLs` | the archive is not this run's brief | archive the real digest, or pass `--no-read-all` |
-| digest empty / few items | no unread items | check `unread_count` in `cache/input_*.json` |
-| items are stale | `generated_at` older than `freshness_hours` | re-run `prep.py` |
+| `prep: ... відсутній — потрібен init` (exit 2) | немає `config.yaml` | init (§4) або `cp assets/config.example.yaml "$NEWS_DIGEST_HOME/config.yaml"` |
+| `конфіг невалідний — «ключ»: …` (exit 2) | тип/значення/взаємність ключів | виправити названий ключ (§5) |
+| `PyYAML (модуль yaml) не встановлено для інтерпретатора …` (exit 2) | немає `yaml` в інтерпретаторі, яким запущено скіл | `$(python3 -c 'import sys;print(sys.executable)') -m pip install pyyaml` або інший інтерпретатор із `yaml` (§1) |
+| `warning — невідомий ключ конфігу` | одрук | звірити з §5 |
+| `read пропущено: ...` | норма: adapter `none`/не явний, архів не цитує URL входу, статті без `id` | архів записано, черга не змінена; перевір текст дайджесту або вхід |
+| `ПОМИЛКА читання БД blogwatcher` | невірний `sources.bw_db` / не було `scan` | `blogwatcher-cli scan`, перевірити шлях |
+| `scan: пропущено (нема ...)` | невірний `sources.bw_bin` | `command -v blogwatcher-cli`, вписати шлях |
+| `finish: bw не знайдено` | `sources.bw_bin` не існує | виправити шлях або `--no-read-all` |
+| дайджест порожній / мало пунктів | немає непрочитаних | перевірити `unread_count` у вході |
+| пункти застарілі | `generated_at` старіший за `freshness_hours` | прибрати старий `cache/input_<date>.json` (не перезаписується) і перезапустити `prep.py` |
 
-## 11. Small things that trip you up easily
+## 11. Дрібниці, які легко пропустити
 
-- **`bw_db` is passed explicitly by the scripts** (`blogwatcher-cli --db PATH scan` and `... read <id>`). Previously `scan` went to the default DB while a different one was read — the queue was never cleared.
-- **Freshness is enforced by `finish.py`**, not by the agent: a stale input is neither archived nor marked read. The threshold is `freshness_hours`; the exit code is **3** (separate from 0/1/2) so that cron/watchdog can tell "digest not delivered" from a normal run. When there is no input at all (`topic`/`urls`, or `adapter: none` without `prep.py`), the check does not apply and the archive is written.
-- **`--date`** in both scripts sets the archive name and expects `cache/input_<date>.json`; a custom `--date` without the matching input silently disables marking read.
-- **Script messages**: stderr diagnostics from the scripts are plain English; `language`/`labels` control the digest text written by the agent.
-- **`quotas.*.pattern` must be in the language of your feeds.** The template carries English substrings; with `language: uk` `prep.py` warns that the quotas are idling.
-- **Switching `none` → `blogwatcher`**: write `sources.adapter: blogwatcher` and `sources.bw_bin` (or leave it empty for PATH) — nothing else changes, `interests.md`/`feedback.md` stay the same.
-- **`digest` without a reader**: `prep.py` produces an empty input, so the agent collects the articles itself (`web_search`, `rss-feeds`, links handed over) and no footer is printed.
-- **No `sources` in the config** → the default DB `~/.blogwatcher-cli/...` is read; `prep.py` warns about it. If there is no reader, write `sources.adapter: none`.
+- **`bw_bin`/`bw_db` передаються скриптами явно** (`--db PATH` у `scan` і `read <id>`); ручні команди
+  читача теж мають брати шляхи з `sources.*`, а не дефолт.
+- **Свіжість** (`generated_at`, UTC, інтервал `freshness_hours`): `finish.py` перевіряє сам у
+  `--mode digest`, exit **3** без архіву й без жодного `read <id>`; override-прапорця немає. Немає жодного
+  `input_*.json` (або `adapter: none`) — перевірка не застосовується. Битий вхід або відсутній
+  `input_<date>.json` при наявних інших — exit 3 (відсутній — лише при явному `--date`).
+  Перехід через північ: `prep.py` о 23:5x пише `input_<D>.json`, `finish.py` о 00:0x за дефолтної
+  дати без `input_<D+1>.json` бере `input_<D>.json` ЛИШЕ якщо це найновіший не-майбутній вхід,
+  архіву `<D>.md`/`<D>-*.md` ще немає (не спожитий) і `adapter` не `none` — тоді архів
+  `cache/<D>.md`, перевірка свіжості й `read <id>` за тим входом. Інакше дата — сьогодні; дати після
+  сьогодні ігноруються. `--mode topic|urls` входів не читають: свіжість пропущена, `read <id>`
+  ніколи не виконується (навіть при свіжому/застарілому вході), архів пишеться, exit 0.
+- **Позначення `read <id>`** (ніколи не масове): `finish.py` після запису архіву бере id статей із
+  `cache/input_<date>.json`, чий `url` **дослівно цитовано** в архіві, перепитує одним read-only
+  з'єднанням, які з них ще `COALESCE(is_read,0)=0`, і для кожного робить окремий виклик
+  `bw --db DB read <id>` (argv-список, timeout 60). Пропускає позначення (архів пише, exit 0, причина
+  в stderr), якщо `sources.adapter` не задано явно / не `blogwatcher`, входу немає/не парситься, у
+  вході немає `url` або в статті не цілий `id` (старий формат), у тексті немає пунктів `- `, або
+  архів не цитує жодного `url` статті входу. Невдалий `read <id>` не зупиняє решту id; exit 1 лише
+  якщо хоч один упав. Статті, яких немає в архіві, і сирітські рядки не позначаються.
+  Предикат — `COALESCE(is_read,0)=0` по `articles` в обох скриптах (NULL = непрочитане); `prep.py`
+  робить `LEFT JOIN blogs` лише для назви блогу, тож сирітська стаття рахується однаково.
+- **Профіль**: відсутній або нечитабельний `interests.md`/`feedback.md` не ковтається тихо —
+  `prep.py` пише warning у stderr (дайджест будується без нього, exit 0); init створює всі три файли.
+- **Кодування**: `finish.py` читає `--file`/`--stdin` як UTF-8 байти; не-UTF-8 → exit 2 без архіву
+  (0-байт залишків немає); архів відкривається з `O_EXCL` і прибирається при помилці запису.
+- **Порожні фіди**: `adapter: blogwatcher` і `feeds.feeds: []` → `prep.py` попереджає, що дайджест
+  буде порожній; `feeds.py list` розрізняє «блоку `feeds.feeds` немає» і «`feeds.feeds` порожній».
+- **SQLite URI**: `news_config.sqlite_ro()` відкриває БД через `Path.as_uri() + "?mode=ro"`, тож
+  `#`, `%`, `?`, пробіли й кирилиця в `sources.bw_db` не перетворюються на інший файл/query.
+- **`--date`** — рівно `YYYY-MM-DD` (інакше `prep.py`/`finish.py` exit 2, нічого не пишеться); явний
+  `--date` без входу при наявних інших → exit 3. Дефолтна дата без входу сьогодні → архів сьогодні
+  (режим без входу).
+- **Мова stderr скриптів — українська** незалежно від `language` (він керує текстом дайджесту).
+- **`adapter: none`**: `prep.py` не читає БД і не синхронізує фіди (`feeds_state.json` не створюється);
+  `prep.py` необов'язковий (пише порожній вхід); `finish.py` не застосовує свіжість і не робить
+  `read <id>`; `state.json` агент усе одно пише. Перехід `none` → `blogwatcher`: вписати
+  `sources.adapter` і (за потреби) `sources.bw_bin`.
+- **Немає `sources` у конфігу** → дефолтна БД і warning; мутації (`scan`, авто-синк, `read <id>`)
+  заблоковані, доки `sources.adapter` не заданий явно. Фіди: `feeds.py` лише додає; видалення — вручну
+  командою читача з `sources.bw_bin`/`sources.bw_db` (`--db`).
 
-## 12. Feeds from topics (`feeds.py`)
+## 12. Фіди з тем (`feeds.py`)
 
 ```bash
-python3 $SKILL_DIR/scripts/feeds.py list              # config vs reader
-python3 $SKILL_DIR/scripts/feeds.py sync              # plan
-python3 $SKILL_DIR/scripts/feeds.py sync --apply      # add what is missing
-python3 $SKILL_DIR/scripts/feeds.py selftest          # no network, no DB
+python3 $SKILL_DIR/scripts/feeds.py list              # конфіг vs читач
+python3 $SKILL_DIR/scripts/feeds.py sync              # план
+python3 $SKILL_DIR/scripts/feeds.py sync --apply      # додати відсутні
+python3 $SKILL_DIR/scripts/feeds.py selftest          # без мережі й БД
 ```
 
-- The block in `config.yaml`: `feeds: {auto_sync: true, feeds: [{name, url, topic}]}`. `url` is the feed's own address, not the site page. Neutral example:
-
-  ```yaml
-  feeds:
-    auto_sync: true
-    feeds:
-      - {name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", topic: "world"}
-      - {name: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/index", topic: "technology"}
-      - {name: "Hacker News", url: "https://news.ycombinator.com/rss", topic: "tech/ai"}
-  ```
-- `prep.py` calls the sync itself whenever the fingerprint of `interests.md` + `feeds.feeds` changes (`cache/feeds_state.json`). Topics changed → the next run adds the feeds with no manual commands.
-- The script only ADDS. Removal is manual: drop it from the config and run `blogwatcher-cli remove "<name>" -y`.
-- **Hosts that refuse to serve a feed to a non-browser client** (verified): `link.springer.com/search.rss?...` → 303 `cookies_not_supported`; `www.nature.com/npj*.rss` → 303 to a cookie redirect; Wiley (`onlinelibrary.wiley.com/feed/...`) and SAGE (`journals.sagepub.com/rss/...`) → 403 Cloudflare; `pubmed.ncbi.nlm.nih.gov/?format=rss` → serves HTML; `connect.medrxiv.org/feed/...` → 404. For these topics pick an alternative.
-- **Feeds that work out of the box** (the neutral example above): `feeds.bbci.co.uk/news/world/rss.xml`, `feeds.arstechnica.com/arstechnica/index`, `news.ycombinator.com/rss`.
-- Check a new URL before adding it: open it with the agent's web tools (`web_extract`) — it must show
-  `<item>`/`<entry>` feed entries, not an HTML page; an HTML page means the URL is not a feed.
+- Блок: `feeds: {auto_sync: true, feeds: [{name, url, topic}]}`; `url` — адреса стрічки, не сторінки сайту.
+- `prep.py` кличе синк сам, коли змінився відбиток `interests.md` + `feeds.feeds`
+  (`cache/feeds_state.json`); лише при явному `blogwatcher`, непорожньому `feeds.feeds` і без `--no-scan`.
+- `feeds.py` лише ДОДАЄ. Видалення — вручну: прибрати з конфігу і викликати читача з явними шляхами:
+  `"$BW_BIN" --db "$BW_DB" remove "<name>" -y` (якщо `sources.bw_bin` порожній — `BW_BIN=blogwatcher-cli`).
+- `feeds.py` на битому/нечитному `config.yaml` (синтаксис, корінь не мапа) → exit 2 з причиною,
+  як `prep.py`, а не «фідів немає» й не traceback.
+- Деякі хости не віддають стрічку не-браузеру (303 на cookie-сторінку, 403 Cloudflare, HTML замість
+  RSS) — бери альтернативне джерело для теми. Перевірка нового URL: `curl -sSL <url> | grep -c '<item\|<entry'` > 0.

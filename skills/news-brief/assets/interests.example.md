@@ -1,36 +1,39 @@
-# Interest profile — $NEWS_DIGEST_HOME/interests.md
+# Профіль інтересів — $NEWS_DIGEST_HOME/interests.md
 
-> **This is an EXAMPLE, not a rule of the skill.** Below is one concrete profile.
-> `init` replaces these topics with yours; no line from here reaches the output unless you left it in.
+> **Це ПРИКЛАД, а не правило скіла.** Нижче — один конкретний профіль (український читач).
+> `init` замінює ВЕСЬ вміст тем, пріоритетів і виключень твоїми — не лише плейсхолдери `<…>`;
+> жоден рядок звідси не потрапляє у видачу, якщо ти його не залишив.
 
-The agent reads this file on every run; the skill never edits it. Write topics, not links:
-one line = one topic. An empty section = no restriction.
+Файл читає агент на кожному прогоні; скіл його не редагує. Пиши темами, не посиланнями:
+один рядок = одна тема. Порожній розділ = обмеження немає.
 
-## Who reads it (for "So what?")
-<!-- init fills this for the new user: role, country, work format, which decisions they need -->
-- <who the reader is: role, age/context, where they live and work>
-- Decisions they need: <money / law / work / safety — be specific>
+## Хто читає (для «І що тепер?»)
+<!-- init заповнює це під нового користувача: роль, країна, формат роботи, які рішення потрібні -->
+- <ким є читач: роль, вік/контекст, де живе й працює>
+- Рішення, які йому потрібні: <гроші / право / робота / безпека — конкретно>
 
-## Active topics (included in the digest)
-- Taxes, personal finance, income limits, central bank and banking rules.
-- Budget, tariffs, prices, social payments, pensions, subsidies.
-- Tech policy: regulation, platform rules, data protection, digital rights.
-- AI tools with a practical effect on work (releases, pricing, limits).
-- The job market: hiring, salaries, layoffs, relocation.
+## Активні теми (входять у дайджест)
+- Податки, звітність ФОП, ліміти доходу, НБУ, банківські правила.
+- Бюджет, тарифи, соцвиплати, пенсії, субсидії.
+- Мобілізація, військовий облік, перетин кордону, ТЦК і судова практика.
+- Ринок праці в ІТ: зарплати, найми, звільнення, релокація.
+- AI-інструменти з практичним ефектом на роботу (релізи, ціни, ліміти).
+- Енергетика і зв'язок: відключення, тарифи, роумінг, інтернет.
+- Парламент і уряд: ухвалені закони й постанови, а не заяви про наміри.
 
-## Priorities (what wins at equal impact)
-1. Direct impact on money (rates, taxes, tariffs, salaries).
-2. Direct impact on safety and freedom of movement.
-3. Direct impact on work (tools, market, clients).
-4. Long trends: regulation, markets, technology.
+## Пріоритети (що важливіше при рівному впливі)
+1. Прямий вплив на гроші (курс, податки, тарифи, зарплати).
+2. Прямий вплив на безпеку і свободу пересування.
+3. Прямий вплив на роботу (інструменти, ринок, клієнти).
+4. Довгі тренди: регулювання, ринки, технології.
 
-## Not interested (excluded)
-- Showbiz, sport, celebrity news.
-- Crypto and NFTs as an investment topic.
-- Local accidents and crime with no systemic consequence.
-- Reprints from foreign media with no new action for me.
+## Не цікавить (виключається)
+- Шоу-бізнес, спорт, світські новини.
+- Криптовалюти й NFT як інвестиційна тема.
+- Локальні ДТП та кримінал без системного наслідку.
+- Перекази зарубіжних медіа без нової для мене дії.
 
-## Taste
-- No "maybe someday": a fact and a consequence are required.
-- Primary sources at equal quality; foreign ones when the fact exists only there.
-- No "top 10 tips" lists and no vendor press releases.
+## Формат смаку
+- Без «можливо, колись»: потрібен факт і наслідок.
+- Українські джерела за рівної якості; іноземні — коли факт є лише там.
+- Жодних списків «топ-10 порад» і пресрелізів вендорів.

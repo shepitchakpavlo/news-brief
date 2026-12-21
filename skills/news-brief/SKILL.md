@@ -1,7 +1,7 @@
 ---
 name: news-brief
 description: 'Use for news briefs: read, filter, tune; marks cited items read.'
-version: 3.7.2
+version: 3.9.0
 author: Hermes
 license: MIT
 allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"
@@ -38,31 +38,33 @@ Read, cluster, verify, and format a news brief from tracked feeds, direct RSS/At
 
 The skill ships exactly these files and **nothing else is loaded or executed** — no other file, remote URL or generated code is part of the skill:
 
-- this file — modes, init, finalizing, self-check, pointers to the normative references.
-- `references/setup.md` — install, config keys, scheduler wiring, `uk` label bundle.
-- `references/config.md` — normative config precedence, keys and validation rules.
-- `references/feeds.md` — normative feeds-from-topics rules.
-- `references/pipeline.md` — normative Pipeline rules (clustering, ranking, verification, fallback).
-- `references/slot-budget.md` — normative Slot Budget rules (fill, quotas, cuts, refill).
-- `references/output-format.md` — normative Output Format rules (layout, footer, concession line).
-- `assets/config.example.yaml` — config template (defaults, `en` label bundle).
-- `assets/interests.example.md` — reader profile template (`<…>` placeholders).
-- `assets/feedback.example.md` — `+` / `-` / `~` feedback template.
-- `scripts/prep.py` — CLI orchestrator: config → feeds sync → scan → reads the reader DB → `cache/input_<date>.json`.
-- `scripts/prep_config.py` — config loading, defaults and merge rules for `prep.py`.
-- `scripts/prep_validate.py` — config type/range validation for `prep.py`.
-- `scripts/prep_input.py` — read-only reader DB query and input JSON assembly for `prep.py`.
-- `scripts/finish.py` — archives the digest, marks the brief's articles read by input id.
-- `scripts/feeds.py` — adds missing feeds from config (`list`/`sync`/`selftest`).
-- `scripts/reader_env.py` — reads `NEWS_DIGEST_HOME` / `NEWS_DIGEST_INPUT` for the scripts.
-- `scripts/news_sim_lib.py` — synthetic article set for the arithmetic self-check.
-- `scripts/news_sim_check.py` — replays the slot-budget scenarios (read-only check).
+- this file — workflow, init, finalizing, self-check, pointers to the normative references.
+- `references/setup.md` — install (compose.yaml with a pinned tag+digest only), config keys/defaults, scheduler, exit codes, troubleshooting.
+- `references/config.md` — config precedence and validation summary (owner: `scripts/news_config.py`).
+- `references/feeds.md` — feeds-from-topics rules (owner: `scripts/feeds.py`).
+- `references/pipeline.md` — Pipeline judgment: clustering, ranking, verification, fallback.
+- `references/slot-budget.md` — Slot Budget contract: input/output, quotas, cuts, refill, concession.
+- `references/output-format.md` — Output Format: sections, item templates, footer, state.json.
+- `assets/config.example.yaml` — config template = authoritative defaults (`uk` label bundle).
+- `assets/interests.example.md`, `assets/feedback.example.md` — profile templates (replace all `<…>` / demo rules).
+- `assets/slots-input.schema.json`, `assets/slots-output.schema.json` — `slots.py` I/O schemas.
+- `scripts/digest.py` — single CLI entry: `prep|select|finish`, `ORDER`, `LIFECYCLE`, `EXIT_CODES`.
+- `scripts/prep.py`, `prep_input.py`, `prep_warn.py`, `prep_scan.py` — prep CLI, DB/input, warnings, scan/sync.
+- `scripts/finish.py`, `finish_life.py`, `finish_mark.py` — finish CLI, freshness/date, per-id marking.
+- `scripts/slots.py`, `slots_core.py`, `slots_select.py`, `slots_quota.py`, `slots_result.py` — selection and footer arithmetic.
+- `scripts/news_config.py`, `news_defaults.py`, `news_validate.py`, `news_validate_quotas.py`, `news_validate_feed.py`, `news_util.py` — one config owner.
+- `scripts/feeds.py`, `feeds_core.py` — reader feed sync (`list`/`sync`/`fingerprint`/`selftest`).
+- `scripts/reader_env.py`, `reader_bin.py` — the only env reader; validated executable resolver.
+- `scripts/news_sim_lib.py`, `news_sim_items_factory.py`, `news_sim_items1.py`, `news_sim_items2.py`, `news_sim_items3.py`, `news_sim_items4.py` — synthetic article set.
+- `scripts/news_fuzz_check.py`, `news_fuzz_props.py`, `news_fuzz_gen.py` — seeded invariant fuzz.
+- `scripts/news_diff_check.py`, `news_diff_ref.py`, `news_diff_flags.py`, `news_diff_gen.py` — differential check vs independent reference.
+- `scripts/news_sim_check.py`, `news_check_cfg.py`, `news_check_base.py`, `news_check_emit.py`, `news_check_util.py`, `news_check_scen.py`, `news_check_cli.py`, `news_check_reg9.py`, `news_check_reg10.py`, `news_check_reg11.py`, `news_check_selguard.py`, `news_check_mark.py`, `news_check_date.py`, `news_check_noyaml.py`, `news_check_fuzz.py`, `news_check_r14a.py`, `news_check_r14b.py`, `news_check_r14c.py`, `news_check_r14d.py`, `news_check_cli_err.py`, `news_check_e2e.py`, `news_check_docs.py`, `news_check_report.py` — contract-suite modules imported by `news_sim_check.py`.
 
 ## Permissions and side effects
 
 User-authorised; every path, environment variable and executable below is declared under `metadata.hermes.permissions` above:
 
-- **Environment variables read**: `NEWS_DIGEST_HOME` (data directory), `NEWS_DIGEST_INPUT` (optional input path for the simulation check) and `PATH` (reader binary lookup); declared under `metadata.hermes.permissions` above. No other environment variable is read.
+- **Environment variables read**: `NEWS_DIGEST_HOME` (data directory), `NEWS_DIGEST_INPUT` (optional input path for the simulation check) and `PATH` (reader binary lookup); all reads live in `scripts/reader_env.py` and are declared under `metadata.hermes.permissions` above. No other environment variable is read.
 - **Files**: the skill keeps its configuration (`config.yaml`, `interests.md`, `feedback.md`) and its per-run bookkeeping (seen topics, counters, the day's input and the archived digest) in `$NEWS_DIGEST_HOME` and `$NEWS_DIGEST_HOME/cache/` — all declared under `metadata.hermes.permissions` above (file table: `references/setup.md §3`). **Reader SQLite DB**: the scripts open the DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts, article reads and the per-article unread check, and the skill **writes** to that same DB through the reader binary — `feeds.py sync --apply` adds missing feeds (`add`), `prep.py` runs `scan` (unless `--no-scan` or `adapter: none`), and `finish.py` marks cited input articles read with one `read <id>` per article id (single-article and idempotent; no bulk `read-all`). That DB path (with its SQLite sidecar files) is the only file written outside `$NEWS_DIGEST_HOME` besides the self-check report, and is declared in `metadata.hermes.permissions.write` (as well as `read`). If `sources.bw_db` points anywhere else, the user approves that path explicitly. **Temp dir**: the optional self-check `--report PATH` writes one new markdown file only inside the system temp directory (`tempfile.gettempdir()`, declared as `$TMPDIR/**` in `metadata.hermes.permissions.write`); the file is created exclusively and existing files and symlinks are refused. Nothing else outside `$NEWS_DIGEST_HOME` is read or written.
 - **Process**: invokes the configured feed-reader binary (`sources.bw_bin`, default `blogwatcher-cli`) as an argv list — no shell; the binary is validated as an existing executable file first.
 - **Network**: only through the agent's own `web_search` / `web_extract` tools, and only for URLs the run needs. No script in this skill opens a network connection or imports an HTTP client.
@@ -78,7 +80,6 @@ Skill directory: `$SKILL_DIR` = the folder containing this file (e.g. `~/.hermes
 
 - **Scheduled / manual brief** (`digest`): full brief from tracked feeds (`sources.adapter`).
 - **Topic briefing** (`topic`): "what's new on X?" across feeds and/or web search.
-- **Top-up / breaking window** (`flash`): same-day top-up or news from the last N hours.
 - **Ad-hoc links / feeds** (`urls`): summarize and rank a list of URLs or RSS feeds without touching read state.
 - **Install / tune / recover**: first run (no config yet → **Init**), change rules (`+` / `-` / `~` lines in `feedback.md`), update the scheduled job, or recover/merge past runs.
 
@@ -88,96 +89,85 @@ Run this check FIRST, before any mode: does `$NEWS_DIGEST_HOME/config.yaml` exis
 
 **No config → mode `init`.** `scripts/prep.py` enforces this too: without `$NEWS_DIGEST_HOME/config.yaml` it exits 2, reads no DB, runs no `scan`. In init:
 1. Do NOT run selection, do NOT read feeds, do NOT touch `bw`.
-2. Ask everything in **one block** (never question by question): language; how many items (`cap`, default 15); **which sections, in which order** (these become `sections` — rename the example's five to the user's language/topics); which topics matter; which to exclude; **who the reader is** (role, country, work format, which decisions they need — fills the reader-profile block in `interests.md`); **article source: `blogwatcher` (installed? path to its binary), or `none`** — a user without a reader must pick `none`, never be left on `blogwatcher`; direct RSS/Atom feed URLs are not a source adapter: they are read in `topic`/`urls` through the `rss-feeds` skill; where to deliver.
-3. On the user's explicit request, write three files into the user's own `$NEWS_DIGEST_HOME` using `$SKILL_DIR/assets/config.example.yaml`, `$SKILL_DIR/assets/interests.example.md`, `$SKILL_DIR/assets/feedback.example.md` as templates filled from the answers: `config.yaml`, `interests.md`, `feedback.md`. Every placeholder in `interests.example.md` (`<…>`) must be replaced — no template persona ships. If the user already has an older profile file elsewhere, they can copy it into `$NEWS_DIGEST_HOME` as `interests.md` / `feedback.md` themselves (`references/setup.md §8`); the skill reads profile files only from `$NEWS_DIGEST_HOME` and never copies from other directories.
-4. Show a short summary of what was created and offer the first run: `python3 $SKILL_DIR/scripts/prep.py` (then the pipeline below).
+2. Ask everything in **one block** (never question by question): language; how many items (`cap`, default 15); **which sections, in which order** (`sections`); which topics matter; which to exclude; **who the reader is** (fills the reader-profile block in `interests.md`); **article source: `blogwatcher` (installed? path to its binary), or `none`** — a user without a reader must pick `none`; direct RSS/Atom feed URLs are not a source adapter (read in `topic`/`urls` through `rss-feeds`); `delivery.target`; label bundle (`uk` example, `en` in `references/setup.md §5`, or write `labels`); optional `quotas.niche` (pattern / 0-1 min_slots / `seen_key`). `quotas.arbiter` accepts only `fx_over_security`; a broken quota node is rejected with exit 2 (it would silently drop protection).
+3. On the user's explicit request, write `config.yaml`, `interests.md`, `feedback.md` into the user's own `$NEWS_DIGEST_HOME` from `assets/*.example.*` filled from the answers. Every placeholder/rule is demo data — replace ALL of it. If `language` ≠ `uk`, write the full matching `labels` block. **Legacy profile** (`~/.hermes/news-interests.md`, `~/.hermes/news-feedback.md`) with the default home: import it (`cp`, `references/setup.md §8`), never shadow it with a template.
+4. Show a short summary and offer the first run: `python3 $SKILL_DIR/scripts/prep.py`.
 
-These files are plain files in the user's data directory, written only when the user asks for init; no session memory or external state is touched. Re-init only on an explicit "re-initialise" request — never silently overwrite an existing config. Nothing is scheduled by the skill: a scheduler job exists only if the user creates it themselves (details, keys and optional scheduler wiring: `references/setup.md`).
+These files are plain files in the user's data directory, written only on request; re-init only on an explicit "re-initialise" request. Nothing is scheduled by the skill (scheduler wiring: `references/setup.md §7`).
 
 ## Config Resolution
 
-Normative rules: `references/config.md` (precedence, keys, validation); full key table: `references/setup.md §5`. Summary: inline prompt overrides → `feedback.md` (`+` boost / `-` drop / `~` soften) → `interests.md` → ad-hoc grouping in `topic`/`urls`. A `-` line beats an active interest; numbers come only from `config.yaml`, never from `feedback.md`. Missing key → default from `assets/config.example.yaml`; unknown key → warning; wrong type/out-of-range → `prep.py` exits 2 and names the key (`cap` int ≥ 1, `security_ceiling` ≤ `cap`, `sources.adapter` `blogwatcher`|`none`, `quotas.security.max_slots == security_ceiling`). `prep.py` requires PyYAML when `config.yaml` exists (missing → exit 2, fail-closed). `scan` runs only when `sources.adapter` is written explicitly. **`cap` is a maximum over ALL sections, not a target.** All files live under `$NEWS_DIGEST_HOME`; if `NEWS_DIGEST_HOME` is unset use the default and say so once.
+Owner: `scripts/news_config.py` (defaults = `assets/config.example.yaml`, one validator for every script); details: `references/config.md`, `references/setup.md §5`. Inline prompt overrides → `feedback.md` (`+` boost / `-` drop / `~` soften) → `interests.md` → ad-hoc grouping in `topic`/`urls`. Numbers come only from `config.yaml`. Missing key → example default; unknown key → warning; wrong type/range → exit 2 naming the key. `prep.py`/`finish.py`/`feeds.py`/`slots.py` require PyYAML to read `config.yaml` (missing → exit 2 naming `yaml` + interpreter, never silent defaults). `scan`, auto-sync and `read <id>` run only when `sources.adapter` is written explicitly. **`cap` is a maximum over ALL sections, not a target.**
 
 ## Feeds (derived from interests)
 
-Normative rules: `references/feeds.md`. Summary: feeds are a consequence of topics (`feeds.feeds` = `{name, url, topic}` list); `prep.py` calls `feeds.py` itself before `scan` when the fingerprint of `interests.md` + `feeds.feeds` changed (`cache/feeds_state.json`; `feeds.auto_sync: false` disables). On a topic change the agent adds feeds, verifies each URL serves a real feed (`web_extract` shows `<item>`/`<entry>` entries), then runs `scripts/feeds.py sync --apply` and `scripts/prep.py`. `feeds.py` only ADDS — removal is explicit and needs the user's word. Prefer primary sources; known non-browser-refusing hosts: `references/setup.md §12`. `adapter: none` → no sync.
+Normative rules + commands: `references/feeds.md`, `references/setup.md §12`. `prep.py` calls `feeds.py` before `scan` when the fingerprint of `interests.md` + `feeds.feeds` changed (`cache/feeds_state.json`); `feeds.py` only ADDS (removal is explicit). `adapter: none` → no sync.
 
 ## Modes
 
-| Mode | Source adapter | Mutates read state? |
+| Mode | Source | Mutates read state? |
 |---|---|---|
-| `digest` | `scripts/prep.py` (writes `cache/input_<YYYY-MM-DD>.json`; the agent only reads that file) or `sources.bw_bin` `scan` + `articles`; **with `sources.adapter: none` there is no reader at all — the agent collects the articles itself (`web_search` / the `rss-feeds` skill / links the user gave); `prep.py` is optional in that case (running it just writes an empty `input_<date>.json`)** | Yes — ONLY after delivery |
-| `topic` | `web_search` + the `rss-feeds` skill for direct feed URLs, or `articles` grep | No |
-| `flash` | `articles` (same-day delta; a verb of the reader itself — the scripts never call it) or `rss-feeds --since YYYY-MM-DD` | Only if a full `digest` top-up |
-| `urls` | `rss-feeds --json` for feeds; `web_extract` for pages | No |
+| `digest` | `scripts/prep.py` → `cache/input_<YYYY-MM-DD>.json` with `articles` (+`id`) | Yes — only cited input ids, after delivery |
+| `topic` | `web_search` + `rss-feeds` skill, or `articles` | No |
+| `urls` | `feeds`/`web_extract` for supplied links | No |
 
-Always invoke the feed reader through `sources.bw_bin`: an explicit path there wins; empty `bw_bin` means `blogwatcher-cli` resolved from `PATH`. Never invent another name (no `bw` wrapper) and never hardcode a path in this file.
+`finish.py --mode` accepts only `digest|topic|urls` (no `flash` mode; same-day top-up = repeat `digest` or `topic`). Always invoke the reader through `sources.bw_bin` (validated executable; empty = `blogwatcher-cli` from `PATH`).
 
 ## Pipeline
 
-Normative rules: `references/pipeline.md` (read before running a mode). Summary, in order:
+Normative rules: `references/pipeline.md`. Summary: (1) collect all candidates; (2) cluster by EVENT, drop exclusions, rank by impact tier then tie-break; "top" = first `cap` clusters of this ranked order, verification candidates = first `cap + 2`; (3) verify with `web_extract` ONLY those `cap + 2` (exception: every item placed by the Slot Budget — refill or quota candidate — verified one per slot it actually takes), fallback ladder and `labels.unverified` per `pipeline.md`; never fetch URLs with raw HTTP from Bash; (4) trim with `scripts/slots.py` — never hand-apply slot rules.
 
-1. **Collect** every candidate from the chosen adapter — never pre-truncate `articles` before scoring.
-2. **Cluster & triage**: cluster by EVENT (entity + number/date + verb; cross-language headlines merge); one canonical URL per cluster (primary source > quality outlet > aggregator); one cluster per event trajectory; drop exclusions, clickbait and weak items (an active interest beats exclusions, a `-` feedback rule beats both); rank by impact: 🔴 High (direct impact on this user), 🟡 Medium (systemic shift), 🟢 Trend, 🟣 Signal / Re-check, plus optional 🟡+ (`quotas.niche` only); tie-break: money/work/safety impact → freshness → independent sources. "Top" = first `cap` clusters of this order; **verification candidates** = `cap + 2`.
-3. **Verify finalists** with `web_extract` ONLY on the `cap + 2` verification candidates (sole exception: a step-4 refill item, one at a time when its slot is filled). Headline must match body — else rewrite or drop. Fallback ladder, boilerplate extraction (incl. Ukrainian news CMS pages) and `labels.unverified` hedging are specified in `references/pipeline.md`. Never fetch a URL with raw HTTP from Bash or scripts.
-4. **Trim to cap**: apply the Slot Budget below, then cut to `cap` (unless an inline override).
+## Selection contract (owner: `scripts/slots.py`)
 
-## Slot Budget
+Input/output shapes: `assets/slots-input.schema.json`, `assets/slots-output.schema.json`; full policy and concession precedence: `references/slot-budget.md`.
 
-Normative rules: `references/slot-budget.md` — read it before trimming; it is unchanged and binding. Summary:
+```json
+{"candidates": [{"id": "c1", "tier": "red|niche|yellow|signal|green",
+   "title": "<canonical title>", "tags": "<canonical categories>",
+   "section": "<configured section>", "quota": ["fx"]}],
+ "counts": {"articles": 128, "clusters": 20, "relevant": 15}}
+```
 
-- `cap` is the only budget: every section (profile and `🧪`/`🔁`) draws from the same slots; no section is guaranteed one; candidate quotas are the only protection.
-- **Fill order** 🔴 → 🟡+ → 🟡 → `🧪`/`🔁` → 🟢; **eviction order** is the mirror (🟢 → `🧪`/`🔁` → ordinary 🟡 → 🟡+); a quota candidate evicts any non-🔴 non-quota element to keep **≥ `min_slots`** whenever such a candidate exists; between `fx` and `security` the `quotas.arbiter` decides (`fx_over_security` = FX wins the contested slot). Never evict or cut a 🔴 for a lower tier; a quota item never evicts a 🔴.
-- **Quotas**: `quotas.fx` and `quotas.security` ≤ `max_slots`; `security_ceiling` is authoritative and a hard ceiling in every case (a `max_slots ≠ security_ceiling` config is rejected with exit 2). `quotas.niche` (🟡+) is optional, conditional, `max_slots` = 1 slot (1 issue → 1 item), inert when its issue id is already in `state.json` (`seen_key`).
-- **🔴 cuts, fixed order**: first the **cap guard** (`#🔴 > cap` → drop lowest-ranked 🔴 down to `cap`), then the **security ceiling** on the survivors. **Cut clusters never return**; freed slots refill from the remaining `cap + 2` pool, then the ranked list, in fill order — the ceiling binds the refill; a slot stays empty only when no candidates remain.
-- **Concession lines** (exactly one, precedence (iii) > (i) > (ii)): (i) FX took the last non-🔴 slot while a security candidate was still eligible → `labels.footer.fx_took_last_slot`; (ii) cap is all 🔴 → `labels.footer.cap_all_red`; (iii) a quota's own 🔴 cluster was cut → `labels.footer.quota_cluster_cut` (`reason`: `cap-guard` or the ceiling phrase). If the quota's own 🔴 cluster was published, no concession line is printed.
+- Candidate order is YOUR ranked order; the script never ranks, clusters or fetches. `niche` = 🟡+ (only non-🔴); `quota` explicit list overrides pattern membership; pattern matching = case-insensitive substring in trimmed `title + tags`.
+- 🟡+/niche and security items go to the section matching their topic; if none fits, to the FIRST configured section. For `tier: "signal"` put the `labels.sections.out_of_profile` / `labels.sections.recheck` heading in `section`; these render after the configured sections.
+- `counts`: `Y` articles, `K` clusters after dedup, `Z` clusters surviving exclusion filtering PLUS every out-of-profile/re-check candidate supplied in `candidates` (counted whether or not it is published). Omitted cascade `K = len(candidates)`, `Y = K`, `Z = K`; ints ≥ 0; `X ≤ Z ≤ K ≤ Y` else exit 2.
+- Output: `published`, `reds`, `picks`, `cut`, `evicted`, `concession`, `concession_line`, `footer {X,K,Y,Z,Z_minus_X,formula}`, `counts {security,fx,niche}`. `published` is final (≤ `cap`); `footer` and `concession_line` are the only footer numbers/wording.
+- `niche` `min_slots` holds against ordinary non-🔴 eviction and yields to a core quota only after every ordinary non-quota victim is gone (quota-vs-quota, no footer line). `quotas.arbiter: fx_over_security` decides FX vs security for the last contested slot only. Exactly one 🔴 cut order: cap guard → security ceiling → FX ceiling; cuts never return; refill honours all ceilings. No section is guaranteed a slot.
+- `config`: `--config config.yaml` or embedded `config`; neither → `$NEWS_DIGEST_HOME/config.yaml` if present, else example defaults. Bad input/config/placeholders → exit 2, no traceback.
 
 ## Output Format
 
-Normative rules: `references/output-format.md` — read it before writing the brief; item layout and footer wording are defined there. Summary:
-
-- **Language / labels**: every user-visible string comes from `labels.*` in `config.yaml` (built-in `en` and `uk` bundles; any other language → write `labels` yourself); the agent renders text, the scripts never do.
-- **Sections**: `sections` from config, in order; omit empty ones; the FIRST section carries the empty-streak rule (`laws_empty_streak` ≥ 3 → proposals line). Fixed extra sections from leftover slots (omit in `topic`/`urls` unless asked): `🧪 out_of_profile` (max 1), `🔁 recheck` (max 1, dedup window `seen_topics` last 5), `📌 proposals` (only on signal drift OR `laws_empty_streak` ≥ 3).
-- **Item layout**: `- 🔴 **<lead>** — **<labels.fact>** …` + `  ⏱ YYYY-MM-DD · 🔗 [<labels.source>](URL)` + `  **<labels.so_what>** …`; unconfirmed items put `labels.unverified` after the badge and hedge the fact. See `references/output-format.md` for the exact templates.
-- **Footer**: `labels.footer.formula` — `picked X of K clusters (of Y articles; relevant clusters Z; dropped Z−X)` with `X ≤ Z ≤ K ≤ Y`; never mix articles and clusters; in `topic`/`urls` omit the footer entirely. Add at most ONE concession line right after the formula, chosen by the Slot Budget precedence.
+Templates, sections and state schema: `references/output-format.md`. Every user-visible string comes from `labels.*` (`language` selects the bundle; `uk` = `assets/config.example.yaml`, `en` = `references/setup.md §5`, any other → write `labels` yourself). `slots.py` renders `footer.formula` and `concession_line`; the agent renders the rest. Sections follow `sections` order, omit empty ones; `labels.no_items` only for the FIRST configured section (after checking every money/obligation candidate); fixed extra sections `🧪`/`🔁`/`📌` per `output-format.md`.
 
 ## Finalizing
 
-**Precondition — run FIRST, before any delivery or archive command**: check `generated_at` in `$NEWS_DIGEST_HOME/cache/input_YYYY-MM-DD.json` — the single freshness criterion. If `generated_at` is older than `freshness_hours`, stop and ask for confirmation before publishing, archiving or marking anything read. `generated_at` is UTC and the threshold is an interval, so a timezone offset alone never makes the input stale: subtract `generated_at` from the current UTC time, never compare strings with local time. **`finish.py` enforces this itself** and exits **3** (archive not written, nothing marked read, message on stderr) so a cron wrapper can tell a lost brief from a normal run; the freshness check does not apply when there is no input at all (`topic`/`urls`, or `adapter: none` with no `prep.py`) — then the archive is written normally. With `adapter: none` there is no read state, but `state.json` is still written after delivery (`seen_topics`, `laws_empty_streak`; `seen_issue_ids` stays `[]`), because the `🔁` dedup window and the first-section counter do not depend on a reader.
+Freshness, midnight rollover, `--mode` behavior, encoding and archive naming are enforced by `finish.py` and documented in `references/setup.md §6, §11`; the state file schema is in `references/output-format.md`.
 
-**Delivery target** — never guessed: in an interactive session it is the assistant's reply in the current channel; on a schedule it is `delivery.target` (`local` = stored only; `origin` / `bot-chat` / `telegram:<id>` = pushed). Never push into another job's chat; the feed reader has no `send` verb — do not invent one.
+- **Freshness**: `generated_at` (UTC) in `cache/input_<date>.json` older than `freshness_hours` → `finish.py` exits **3** (no archive, nothing marked read, reason on stderr). No input at all (`topic`/`urls`, no `input_<date>.json`) or `adapter: none` → check does not apply.
+- **Order is fixed: prep → select → DELIVER → archive + mark cited input articles read → state.** Never mark read before delivery.
+- **Per-article marking (no bulk `read-all`)**: `finish.py` takes article `id`s from `cache/input_<date>.json` whose `url` is cited in the archived brief, re-checks them unread (`COALESCE(is_read,0)=0`) on one DB handle, and calls `bw --db DB read <id>` once per id. It skips marking (archive still written, exit 0, reason on stderr) when `sources.adapter` is not explicitly `blogwatcher`, input is missing/broken, an article lacks an integer `id`, the brief has no `- ` items, or the brief cites none of the input URLs. A failed `read` does not stop the rest; exit 1 only if any `read` failed. `--mode topic|urls` never marks; `--no-read-all` archives only. Uncited and orphan articles stay unread.
+- **Delivery target** — never guessed: interactive = reply in the current channel; scheduled = `delivery.target` (`local`/`origin`/`bot-chat`/`telegram:<id>`); the reader has no `send` verb.
+- **State**: after delivery + marking, write `$NEWS_DIGEST_HOME/cache/state.json` (`seen_topics`, `seen_issue_ids`, `laws_empty_streak`; rules in `references/output-format.md`). `adapter: none`: skip marking, omit footer, still write state.
 
-**Order is fixed: deliver → archive + mark briefed articles read → state.**
-
-Then — only if the run is not stale — archive and mark the briefed articles read in one step:
 ```bash
-# the brief lives in the session scratch dir at an explicit path (not $TMPDIR, not /tmp)
-python3 $SKILL_DIR/scripts/finish.py --file <session scratch>/news_digest.md
-# archive only, mark nothing read: --no-read-all
-python3 $SKILL_DIR/scripts/finish.py --file <session scratch>/news_digest.md --no-read-all
+python3 $SKILL_DIR/scripts/digest.py prep   [--no-scan] [--date YYYY-MM-DD]
+python3 $SKILL_DIR/scripts/digest.py select --input <scratch>/candidates.json --config "$NEWS_DIGEST_HOME/config.yaml"
+python3 $SKILL_DIR/scripts/digest.py finish --file <session scratch>/news_digest.md
+python3 $SKILL_DIR/scripts/digest.py finish --file <session scratch>/news_digest.md --no-read-all
+python3 $SKILL_DIR/scripts/digest.py finish --file <session scratch>/news_digest.md --mode topic --no-read-all
 ```
-**Per-article marking (no bulk `read-all`)** — `finish.py` never marks the whole queue. It takes the article ids from `cache/input_<date>.json` whose URLs are cited in the brief, re-checks on one DB handle that those ids are still unread (`SELECT id FROM articles WHERE is_read=0 AND id IN (...)`), and calls `blogwatcher-cli --db DB read <id>` only for that intersection; newly arrived articles are never touched. It skips marking (archive still written, exit 0, one `read skipped: <reason>` line on stderr) when the adapter is not `blogwatcher`, `cache/input_<date>.json` is missing, the brief has no `- ` items, the input carries no article URLs or the brief cites none of them, the input has articles without an integer `id` (older input format), or the unread set cannot be read. A failed `read` does not stop the remaining ids; the summary line `read: N marked, M skipped (already read or gone), K failed` goes to stdout and the exit code is 1 only if any `read` call failed. Never mark read before delivery: if the run fails mid-way, unread items would be lost. Skip marking in `topic` and `urls` modes. With `sources.adapter: none` there is no read state to mutate, so a `digest` run there also skips marking and **omits the footer** (the footer counts clusters from a reader input; with none there is no Y to report).
 
-In the same step (after delivery + marking read, never before) write the cross-run state the `🔁`, niche-quota and first-section rules read — `$NEWS_DIGEST_HOME/cache/state.json`, created if missing:
-```json
-{
-  "seen_topics": ["<topic keys of the last 5 🔁 items, newest first>"],
-  "seen_issue_ids": ["<niche-quota issue id/date already covered>"],
-  "laws_empty_streak": 0
-}
-```
-`seen_topics` is the ONE dedup rule for `🔁`: a topic inside the window (last 5) is not republished — no second "not twice in a row" rule, no `last_recheck_topic` field; keep the window at 5 so an old topic can come back. `seen_issue_ids` stops the niche quota from re-publishing a covered issue (the older key `seen_js_issues` is read as `seen_issue_ids` when the new key is absent). `laws_empty_streak` counts consecutive runs with the FIRST configured section empty: +1 when empty, reset to 0 when something is published; at 3 → a line in the proposals section. The name comes from the original profile — it means "the first section", not "laws", so a renamed first section uses the same counter.
+An existing same-day archive is never overwritten → `cache/<date>-<HHMMSS>.md` (with `-1`, `-2`, … if taken). `prep.py`, `slots.py`, `finish.py` remain direct entry points; `digest.py` forwards and owns exit codes.
 
 ## Tuning
 
-- **Feedback (`+` / `-` / `~`)**: update `$NEWS_DIGEST_HOME/feedback.md` (it overrides `interests.md`). Numbers are not read from it — `cap` and ceilings live in `config.yaml`.
+- **Feedback (`+` / `-` / `~`)**: edit `$NEWS_DIGEST_HOME/feedback.md`; numbers never come from it.
 - **Numbers / language / sections**: edit `$NEWS_DIGEST_HOME/config.yaml`, never this file.
-- **Scheduler**: the job's prompt REPLACES wholesale on update — always pass the complete prompt text, and omit fields you do not mean to change. Keep durable rules in BOTH the job prompt and `feedback.md`, then verify by reading the job definition back.
-- **Recover past runs**: an injected "previous run's output" may be truncated. Read the full delivery from the scheduler's output directory (`<timestamp>.md`, the response section; failed runs end with an error section).
-- **Same-day repeat runs**: the reader only shows articles arriving after the last brief's articles were marked read. Present as a top-up, or merge with the earlier `<timestamp>.md` when a combined view is requested.
+- **Scheduler**: job prompt updates REPLACE wholesale — pass the complete prompt; verify by reading the job back. Keep durable rules in BOTH the job prompt and `feedback.md`.
+- **Same-day repeat / top-up**: present as a top-up (repeat `digest`, or `topic` for last N hours). Use the per-article read state; never bulk-reset.
 
 ## Self-check
 
-`python3 scripts/news_sim_check.py` replays three canonical scenarios (A: cap−1 with 13 🔴 + FX; B: `cap` with cap+2 🔴 and more than `security_ceiling` security clusters; C: an FX 🔴 cut by the cap guard) against the slot rules and asserts: no cut cluster is republished, the ceiling binds the refill, exactly one footer concession line fires. Exit 0 = the wording still matches the arithmetic; non-zero = a rule was broken — fix before shipping. Synthetic tiers on purpose: it checks the arithmetic, not the step-2 ranking heuristic. `--cap N` and `--ceiling N` retarget the run (defaults 15/3); the default parameters also assert the exact canonical numbers. The same input is then replayed under several `cap`/`ceiling` pairs — if X or the concession line never moves, the check exits 1, which is what catches numbers quietly drifting back into the code. Run it after ANY edit to the Slot Budget, the footer format — or to `cap`/`security_ceiling`. `--report PATH` writes a markdown report into the system temp directory (`tempfile.gettempdir()`, declared as `$TMPDIR/**` in `metadata.hermes.permissions.write`); the path must be inside the temp directory only — cwd and other paths exit 2, symlinks and existing files are refused, and the file is created exclusively (never overwritten). It is the only file the skill writes outside `$NEWS_DIGEST_HOME` other than the reader DB (`sources.bw_db`), matching the declaration above.
-
-`python3 scripts/feeds.py selftest` validates the feeds logic without network or a reader DB (exit 0 = config-list parsing and add/remove diffing still hold). Run it after ANY edit to `scripts/feeds.py`, `scripts/prep.py` / `scripts/prep_config.py` / `scripts/prep_validate.py` / `scripts/prep_input.py` (the auto-sync trigger and config/input rules), or the `feeds` block shape. A live sync check is `feeds.py sync` (dry, prints the plan) and `feeds.py list` (config vs reader); run both before shipping a new topic so a broken `feeds.feeds` entry never reaches a scan.
+- `python3 scripts/news_sim_check.py` — contract suite: scenarios A–D, metamorphic cap/ceiling sweeps, CLI contract, niche/pattern behavior, finish lifecycle + per-id marking, config edge cases (invalid values, PyYAML-less exits), schema/state checks, docs-vs-code (§5 key table, §6 exit codes, schemas), seeded invariant fuzz + differential check (5000 runs each), and an end-to-end `prep → select → finish` fixture. Exit 0 = wording, labels, code and docs agree; non-zero = a rule was broken. `--cap N`/`--ceiling N` retarget; `--report PATH` writes one new markdown file only inside `tempfile.gettempdir()` (existing files/symlinks/outside paths → exit 2, exclusive create). `--light` runs the fuzz/diff pass at 300 runs instead of 5000 for a quick foreground check (default = full 5000).
+- `python3 scripts/feeds.py selftest` — feed parsing/normalization/add-apply without network or DB (exit 0 = ok).
+- `python3 scripts/news_fuzz_check.py [--runs N]` / `python3 scripts/news_diff_check.py [--runs N]` — runnable standalone.

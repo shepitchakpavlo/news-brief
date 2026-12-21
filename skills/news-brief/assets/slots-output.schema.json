@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "news-brief slots.py output (result JSON)",
+  "type": "object",
+  "required": ["published", "reds", "picks", "cut", "evicted", "concession", "concession_line", "footer", "counts"],
+  "properties": {
+    "published": {"type": "array", "items": {"type": "string"}, "description": "final digest set, <= cap; equals reds + picks"},
+    "reds": {"type": "array", "items": {"type": "string"}},
+    "picks": {"type": "array", "items": {"type": "string"}},
+    "cut": {"type": "array", "items": {"type": "string"}, "description": "cut clusters; never return via refill"},
+    "evicted": {"type": "array", "items": {"type": "string"}, "description": "disjoint from published"},
+    "concession": {
+      "type": ["object", "null"],
+      "required": ["key"],
+      "properties": {
+        "key": {"enum": ["quota_cluster_cut", "fx_took_last_slot", "cap_all_red"]},
+        "reason_key": {"enum": ["cap-guard", "ceiling_reason"]}
+      }
+    },
+    "concession_line": {"type": ["string", "null"]},
+    "footer": {
+      "type": "object",
+      "required": ["X", "K", "Y", "Z", "Z_minus_X"],
+      "properties": {
+        "X": {"type": "integer"},
+        "K": {"type": "integer"},
+        "Y": {"type": "integer"},
+        "Z": {"type": "integer"},
+        "Z_minus_X": {"type": "integer"},
+        "formula": {"type": "string"}
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": ["fx", "security", "niche"],
+      "properties": {
+        "fx": {"type": "integer"},
+        "security": {"type": "integer"},
+        "niche": {"type": "integer"}
+      }
+    }
+  }
+}

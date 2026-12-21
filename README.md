@@ -15,12 +15,12 @@ A Hermes Agent skill for a **personal news brief**: it clusters raw articles by 
 ## What it does
 
 - **Clusters by event, not by headline** — same entity + same number/date + same verb = one cluster, across languages.
-- **Four impact tiers** — 🔴 High, 🟡 Medium, 🟢 Trend, 🟣 Signal/Re-check, plus an optional 🟡+ niche level.
-- **Slot budget with quotas** — `cap` over all sections; a candidate-level FX/finance quota and a hard security ceiling (`security_ceiling`), with an explicit arbiter and three concession cases.
+- **Impact tiers** — 🔴 High, 🟡+ Elevated (optional `quotas.niche`), 🟡 Medium, Signal/Re-check (🧪/🔁), 🟢 Trend; deterministic ranked order feeds `scripts/slots.py`.
+- **Slot budget with quotas** — single source of truth `scripts/slots.py` (schemas in `assets/slots-*.schema.json`): `cap` over all sections; FX/finance and security quotas with `security_ceiling`, explicit arbiter, refill and concession line rendered from `labels.footer.*`.
 - **Verification budget** — only the top `cap + 2` clusters get `web_extract`; a fallback ladder (`web_search` on the exact headline + domain → marked unverified) covers extraction failures. No raw HTTP from Bash or scripts: network access goes only through the agent's web tools.
 - **Feedback rules** — `+` / `-` / `~` lines in `feedback.md` tune the profile; numbers live only in `config.yaml`.
 - **Feeds derived from topics** — `prep.py` auto-syncs RSS/Atom feeds for new topics into a `blogwatcher` reader (`sources.adapter: blogwatcher | none`).
-- **Self-check** — `scripts/news_sim_check.py` replays the three canonical slot-arithmetic scenarios; `scripts/feeds.py selftest` validates feed diffing.
+- **Self-check** — `scripts/news_sim_check.py` runs the contract suite: scenarios A–D, metamorphic sweeps, CLI/config edge cases, finish lifecycle + per-id marking, docs-vs-code, seeded fuzz + differential check (5000 runs each), and an e2e `prep → select → finish` fixture; `scripts/feeds.py selftest` validates feed diffing without network or DB.
 
 No personal data ships in the skill: reader profile, topics, language, sections and numbers come from `$NEWS_DIGEST_HOME` (default `~/.hermes/news-digest`), created on first run by the guided `init` flow.
 
@@ -41,30 +41,36 @@ git clone https://github.com/shepitchakpavlo/news-brief ~/programming/news-brief
 
 ```
 skills/news-brief/
-├── SKILL.md                        # modes, init, config resolution, finalizing, self-check
-├── references/setup.md             # install, config keys, scheduler wiring, language bundles
-├── references/config.md            # normative config precedence, keys, validation rules
-├── references/feeds.md             # normative feeds-from-topics rules
-├── references/pipeline.md          # normative pipeline rules (cluster, rank, verify, fallback)
-├── references/slot-budget.md       # normative slot-budget rules (quotas, cuts, refill)
-├── references/output-format.md     # normative output-format rules (layout, footer)
-├── assets/                         # config / interests / feedback templates
-└── scripts/
-    ├── prep.py                     # CLI: scan + build cache/input_<date>.json
-    ├── prep_config.py              # config load/merge
-    ├── prep_validate.py            # config validation rules
-    ├── prep_input.py               # reader DB access + input JSON assembly
-    ├── finish.py                   # archive + mark cited articles read by id
-    ├── feeds.py                    # feeds derived from topics (list/sync/selftest)
-    ├── reader_env.py               # env vars + reader binary resolution
-    ├── news_sim_check.py           # slot-arithmetic self-check
-    └── news_sim_lib.py             # synthetic fixtures for the self-check
+├── SKILL.md                        # workflow, init, permissions, finalizing, pointers
+├── references/setup.md             # install, config keys, scheduler, exit codes, troubleshooting
+├── references/config.md            # config precedence + validation contract (owner: news_config.py)
+├── references/feeds.md             # feeds-from-topics rules
+├── references/pipeline.md          # pipeline judgment (cluster, rank, verify, fallback)
+├── references/slot-budget.md       # slot-budget contract (owner: slots.py)
+├── references/output-format.md     # output format, labels, footer, state.json
+├── assets/
+│   ├── config.example.yaml         # authoritative defaults (uk labels)
+│   ├── interests.example.md / feedback.example.md
+│   └── slots-input.schema.json / slots-output.schema.json
+└── scripts/                        # every module < 8 KB
+    ├── digest.py                   # single entry: prep|select|finish (ORDER/LIFECYCLE/EXIT_CODES)
+    ├── prep.py, prep_input.py, prep_warn.py, prep_scan.py
+    ├── slots.py, slots_core.py, slots_select.py, slots_quota.py, slots_result.py
+    ├── finish.py, finish_life.py, finish_mark.py      # per-article `read <id>` (no read-all)
+    ├── feeds.py, feeds_core.py
+    ├── news_config.py, news_defaults.py, news_validate.py,
+    │   news_validate_quotas.py, news_validate_feed.py, news_util.py
+    ├── reader_env.py, reader_bin.py                   # single env helper + validated binary
+    ├── news_sim_lib.py, news_sim_items*.py            # synthetic fixtures
+    ├── news_fuzz_check.py, news_fuzz_props.py, news_fuzz_gen.py
+    ├── news_diff_check.py, news_diff_ref.py, news_diff_flags.py, news_diff_gen.py
+    ├── news_sim_check.py + news_check_*.py            # contract-suite modules
 ```
 
 ## Requirements
 
 - Python 3.9+
-- `PyYAML` (required: if `config.yaml` exists and PyYAML is missing, `prep.py` exits 2 fail-closed instead of applying defaults)
+- `PyYAML` (required: if `config.yaml` exists and PyYAML is missing, every script exits 2 naming `yaml` and the interpreter, never applying silent defaults)
 - `blogwatcher-cli` only if `sources.adapter: blogwatcher`; with `adapter: none` the agent collects articles itself
 
 ## License

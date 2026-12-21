@@ -1,6 +1,6 @@
 # Feeds (derived from interests)
 
-Feeds are not configured by hand and never by the user: they are a *consequence* of the topic list. `config.yaml` holds `feeds.feeds` — a list of `{name, url, topic}` where `url` is the RSS/Atom URL itself — and `scripts/feeds.py` makes the reader match that list.
+Feeds are not configured by hand and never by the user: they are a *consequence* of the topic list. `config.yaml` holds `feeds.feeds` — a list of `{name, url, topic}` where `url` is the RSS/Atom URL itself — and `scripts/feeds.py` (core: `scripts/feeds_core.py`; commands and troubleshooting: `references/setup.md §12`) makes the reader match that list.
 
 - **The user never runs the sync.** `prep.py` calls `feeds.py` itself before `scan` whenever the fingerprint of `interests.md` + `feeds.feeds` changed since the last sync (`cache/feeds_state.json`). Unchanged topics → silence; new topic → the missing feeds are added and picked up by the same `scan`. `feeds.auto_sync: false` disables this.
 - **When the topic list changes, the agent does three things in one pass**: (1) add feeds for each NEW topic to `feeds.feeds`, one line per source with its `topic` tag; (2) check every new URL actually serves a feed by opening it with the agent's web tools (`web_extract` must show `<item>`/`<entry>` feed entries, not an HTML page) — a broken URL silently produces an empty source, worse than a missing one; (3) run `scripts/feeds.py sync --apply` and then `scripts/prep.py`.

@@ -1,0 +1,37 @@
+# Changelog
+
+## 3.9.0 — 2026-12-21
+
+Merged the 3.8.0 redesign (from the `hermes-skills` line) into the published 3.7.2 base. The published base layout and its scanner-driven hardening stay; the redesign's single-owner mechanisms and contract suite are ported onto them.
+
+### Added
+- `scripts/slots.py` (split into `slots_core.py`, `slots_select.py`, `slots_quota.py`, `slots_result.py`) — the single executable source of truth for slot arithmetic, quotas, cuts, refill, concession line and footer numbers.
+- `scripts/news_config.py` (split into `news_defaults.py`, `news_validate.py`, `news_validate_quotas.py`, `news_validate_feed.py`, `news_util.py`) — one config loader/validator/defaults owner for `prep`, `slots`, `finish`, `feeds`, `digest`; stricter validation (version, finite freshness, ceiling ≥ 1, niche `seen_key`, quota caps vs `cap`, labels placeholders, feeds entries, unknown-key warnings); missing PyYAML → exit 2 naming `yaml` + `sys.executable`.
+- `scripts/digest.py` — `prep|select|finish` entry point with `ORDER`, `LIFECYCLE`, `EXIT_CODES`.
+- `assets/slots-input.schema.json`, `assets/slots-output.schema.json`.
+- Contract suite: scenarios A–D + metamorphic sweeps, CLI contract, niche/pattern quotas, finish lifecycle + per-id marking, config edge cases, docs-vs-code (§5 key table, §6 exit codes, schemas), seeded invariant fuzz (`news_fuzz_check.py`), differential check vs an independent reference (`news_diff_check.py`), e2e `prep → select → finish`.
+- `CHANGELOG.md`.
+
+### Changed
+- `finish.py` now combines the 3.8.0 lifecycle (`--mode digest|topic|urls`, `resolve_day` midnight rollover, exclusive archive naming, stricter stale/invalid → exit 3, explicit-adapter guard) with the 3.7.x **per-article `read <id>`** marking: only input articles whose URL is cited in the archived brief, re-checked unread on one DB handle, one `read <id>` per id; failed reads do not stop the rest (exit 1 only if any failed). No bulk `read-all` is ever issued. `--no-read-all` and exit codes 0/1/2/3 semantics kept.
+- `prep.py` refuses to overwrite an existing `cache/input_<date>.json`; input articles carry `id`; `LEFT JOIN blogs` counts orphan rows exactly as `finish.py`; shared config path; validated reader binary resolver (`reader_bin.py`).
+- `SKILL.md` shortened to a workflow + pointers (173 lines), keeps the `metadata.hermes.permissions` block, the "Permissions and side effects" prose and the per-article-read disclosure; references own their rules (`slot-budget.md` = selection contract, `output-format.md` = templates + state, `setup.md` = install/config/exit codes).
+- `references/setup.md` rebuilt from the 3.8.0 version; Docker uses `compose.yaml` with a pinned tag+digest (no `docker run`); read-all wording replaced by per-id marking.
+- `assets/config.example.yaml` is the `uk` default bundle = `news_config.DEFAULTS`; `en` bundle documented in `references/setup.md §5`.
+- Every script module is under 8 KB; `news_sim_lib.py` split into item slices; check modules split by concern.
+
+### Removed
+- `scripts/prep_config.py`, `scripts/prep_validate.py` (superseded by `news_config.py` + modules).
+- `scripts/news_sim_check.py`'s old test-local slot plan (superseded by `slots.py`).
+
+## 3.7.2 — 2026-12-18
+- Reworded the per-run bookkeeping description to clear an RA2 false positive.
+
+## 3.7.1 — 2026-12-18
+- Declared the reader-DB write scope and the temp-dir self-check report in `metadata.hermes.permissions`.
+
+## 3.7.0 — 2026-12-18
+- Per-article `read <id>` marking (no bulk `read-all`), `reader_env.py` single env helper, scripts split below 8 KB, temp-dir-only `--report`.
+
+## 3.6.2 — 2026-12-15
+- Baseline published skill (pre-merge).

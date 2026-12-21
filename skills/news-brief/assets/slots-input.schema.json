@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "news-brief slots.py input (candidates JSON)",
+  "type": "object",
+  "required": ["candidates"],
+  "properties": {
+    "config": {
+      "type": "object",
+      "description": "resolved config.yaml (example defaults + prep.validate); optional when --config is passed or when $NEWS_DIGEST_HOME/config.yaml exists (CLI default)"
+    },
+    "candidates": {
+      "type": "array",
+      "description": "candidate ORDER is the step-2 ranked order; each item becomes one cluster",
+      "items": {
+        "type": "object",
+        "required": ["id", "tier"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "tier": {"enum": ["red", "niche", "yellow", "signal", "green"]},
+          "title": {"type": "string"},
+          "tags": {"type": "string"},
+          "section": {
+            "type": "string",
+            "description": "configured section name; for tier signal use the labels.sections.* heading (out_of_profile/recheck)"
+          },
+          "quota": {
+            "type": "array",
+            "items": {"enum": ["fx", "security", "niche"]},
+            "uniqueItems": true,
+            "description": "optional explicit membership; when present it overrides quota pattern matching"
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "description": "footer numbers; defaults cascade K=len(candidates), Y=K, Z=K; must end X <= Z <= K <= Y. Z = clusters surviving exclusion filtering PLUS every out-of-profile/re-check (tier signal) candidate supplied here, whether or not it is published",
+      "properties": {
+        "articles": {"type": "integer", "minimum": 0},
+        "clusters": {"type": "integer", "minimum": 0},
+        "relevant": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}
