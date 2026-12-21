@@ -3,21 +3,70 @@
 No bulk `read-all` is ever issued. Only ids from `cache/input_<day>.json` whose URL is
 cited in the archived brief AND still unread (checked on one DB handle) are marked; a
 failed `read` does not stop the remaining ids.
+
+Citation matching is exact: URLs are parsed from Markdown link destinations and from
+bare URL tokens (outside code spans/blocks), normalized (scheme/host case, default port,
+trailing slash), and compared for full equality against each input article URL. A URL
+that merely has another URL as a prefix/query/fragment, or appears inside code, never
+counts as a citation.
 """
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import news_config as ncfg
+
+_FENCE = re.compile(r"```.*?```", re.S)
+_CODE = re.compile(r"`[^`\n]*`")
+_MD_LINK = re.compile(r"\[[^\]]*\]\(\s*<?(https?://[^)\s>]+)>?(?:\s+[\"'][^)]*[\"'])?\s*\)")
+_BARE = re.compile(r"(?<![A-Za-z0-9_./:=&?-])(https?://[^\s<>()\[\]{}\"']+)")
+_TRAIL = ".,;:!?"
+
+
+def normalize_url(url: str) -> str:
+    """Exact comparison key: lowercase scheme/host, no default port, no trailing slash."""
+    try:
+        u = urlsplit(url.strip())
+    except ValueError:
+        return url.strip()
+    host = (u.hostname or "").lower()
+    if ":" in host:
+        host = f"[{host}]"
+    port = u.port
+    if port and not ((u.scheme.lower() == "http" and port == 80)
+                     or (u.scheme.lower() == "https" and port == 443)):
+        host = f"{host}:{port}"
+    userinfo = ""
+    if u.username:
+        userinfo = u.username + (f":{u.password}" if u.password else "") + "@"
+    path = u.path.rstrip("/") or "/"
+    return urlunsplit((u.scheme.lower(), userinfo + host, path, u.query, u.fragment))
+
+
+def cited_urls(text: str) -> set:
+    """URLs actually cited in the brief (links or bare tokens, outside code)."""
+    clean = _CODE.sub(" ", _FENCE.sub(" ", text))
+    out = set()
+    for m in _MD_LINK.finditer(clean):
+        out.add(normalize_url(m.group(1).rstrip(_TRAIL)))
+    rest = _MD_LINK.sub(" ", clean)
+    for m in _BARE.finditer(rest):
+        token = m.group(1).rstrip(_TRAIL)
+        if token:
+            out.add(normalize_url(token))
+    return out
 
 
 def cited_ids(home: Path, day: str, text: str, src: dict, explicit: bool):
     """Return (ids, reason): ids of input articles cited in the brief, or (None, skip reason).
 
-    Only articles whose URL appears in the archived brief are eligible — never the queue.
+    Only articles whose exact normalized URL is cited in the archived brief are eligible —
+    never the queue, and never a URL that merely contains this URL as a substring.
     """
     if not explicit:
         return None, ("`sources.adapter` не задано явно в config.yaml — читач за дефолтом "
@@ -42,8 +91,10 @@ def cited_ids(home: Path, day: str, text: str, src: dict, explicit: bool):
         if not isinstance(i, int) or isinstance(i, bool):
             return None, ("у вході статті без цілого id (старий формат входу) — "
                           "нічого не позначено")
+    cited = cited_urls(text)
     ids = sorted({a["id"] for a in articles
-                  if str(a.get("url") or "").strip() in text and str(a.get("url") or "").strip()})
+                  if str(a.get("url") or "").strip()
+                  and normalize_url(str(a.get("url") or "")) in cited})
     if not ids:
         return None, ("архів не цитує жодного URL статті входу — схоже, це не дайджест "
                       "цього прогону; нічого не позначено")

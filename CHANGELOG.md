@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.9.6 — 2026-12-21
+
+ClawHub scan hardening (no reader semantics changed; full dev contract suite and all five mutation harnesses still pass):
+- **Exact citation matching (`finish_mark.py`)**: replaces `url in text` substring check with parsed Markdown link destinations + bare URL tokens outside code spans/fences, normalized (scheme/host case, default port, trailing slash) and compared for full equality. Near-collision ids (12 vs 123), URL prefixes, other query/fragment, embedded URLs and code snippets never mark an article read. Regression tests added in the dev contract suite and in the shipped compact self-check (`news_selfcase.py`).
+- **Feed subscriptions disclosed as add-only write**: frontmatter description, `Disclosure — add-only feed subscriptions` and `Permissions and side effects` now state that only feeds the user listed in `config.yaml` are added (never discovered/removed), restricted to `http://`/`https://` (`news_validate_feed.py` enforces the scheme allowlist); `feeds.auto_sync: false` / `--no-scan` disables the automatic pass.
+- **Declared environment allowlist (`reader_env.py`)**: removed `env_get` and `dict(os.environ)`; child env is built from the six declared variables only (`NEWS_DIGEST_HOME, PATH, HOME, PYTHONPATH, PYTHONDONTWRITEBYTECODE, TMPDIR`), all declared in `metadata.hermes.permissions.env` and the prose section.
+- **Caller-selected paths restricted (`finish.py`)**: `--file` accepts only a regular non-symlink file inside `$NEWS_DIGEST_HOME` or `tempfile.gettempdir()` (outside/symlink → exit 2, no archive); archive dir symlinks refused; existing O_EXCL overwrite guard kept.
+- **Published tree slimmed from 80 to 41 files**: all dev contract modules (`news_check_*`, `news_sim_*`, `news_fuzz_*`, `news_diff_*`) and mutation harnesses moved to repo-root `dev/` (gitignored `dev/_work/`), unpublished; the skill ships a compact runnable self-check (`scripts/news_sim_check.py` + `scripts/news_selfcase.py`, both < 8 KB). `references/setup.md` split into `setup.md`, `setup-config.md`, `setup-ops.md`, `setup-details.md`, `setup-gotchas.md` (each < 8 KB; no unresolved shell expressions); mixed-script tokens removed; Ukrainian stderr contract justified explicitly.
+- Also fixed dev tools: `run_contract.py` runner, harnesses point at repo `dev/contract` overlay, new DB-error marking test kills FM2 mutant.
+
 ## 3.9.5 — 2026-12-21
 
 - Publish-only fix: 3.9.4 upload was rejected by ClawHub checks (`remove_python_bytecode`): untracked `__pycache__/*.pyc` from test runs were bundled. No code changes; publish from a bytecode-free tree.

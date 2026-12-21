@@ -1,0 +1,632 @@
+[
+ {
+  "name": "C01_wanted_string_accepted",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 49.2,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "C02_wanted_name_no_url_fallback",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 49.3,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "C03_tracked_no_rstrip",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 49.6,
+  "traceback": true,
+  "tail": "AssertionError: {'https://a/feed/': 'B', 'https://site/feed': 'C', 'https://site/': 'C'}",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "C04_tracked_ignores_feed_url",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 49.1,
+  "traceback": true,
+  "tail": "AssertionError: {'https://a/feed': 'B', 'https://site': 'C'}",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "C05_tracked_missing_db_warns",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 49.3,
+  "traceback": true,
+  "tail": "AssertionError: feeds: БД не читається (unable to open database file)",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "C06_sync_explicit_guard_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 47.6,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'')",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "C07_sync_apply_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 50.1,
+  "traceback": true,
+  "tail": "AssertionError: (0, 'feeds: + A <https://a/feed>\\nfeeds: додано 1 з 1\\n')",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "C08_sync_nonbw_rc2",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 50.0,
+  "traceback": true,
+  "tail": "AssertionError: (2, 'feeds: adapter не blogwatcher — читача немає, фіди не додаються\\n')",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "C09_sync_fail_stops_early",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 50.2,
+  "traceback": true,
+  "tail": "AssertionError: (1, \"feeds: + A <https://a/feed>\\nfeeds: + B <https://b/feed>\\nfeeds: ! A: FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmp5pg8x7qm/badbw'\\nfeeds: додано 1 з 2\\n\")",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "C10_autosync_false_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 49.7,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "C11_autosync_fingerprint_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 51.2,
+  "traceback": true,
+  "tail": "AssertionError: ['--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmphzgr47l0/none.db add A https://a/feed --feed-url https://a/feed', '--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmphzgr47l0/none.db add A https://a/feed --feed-url https://a/feed']",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "C12_autosync_empty_feeds_writes_state",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 51.2,
+  "traceback": true,
+  "tail": "AssertionError: empty feeds wrote state",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "C13_autosync_adapter_none_not_skipped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 51.1,
+  "traceback": true,
+  "tail": "AssertionError: adapter none wrote state",
+  "file": "scripts/feeds_core.py"
+ },
+ {
+  "name": "E01_env_home_wrong_var",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 1.8,
+  "traceback": true,
+  "tail": "AssertionError: []",
+  "file": "scripts/reader_env.py"
+ },
+ {
+  "name": "F01_feeds_load_errors_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 5.8,
+  "traceback": true,
+  "tail": "AssertionError: ('feeds', 0, '')",
+  "file": "scripts/feeds.py"
+ },
+ {
+  "name": "F02_feeds_validate_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 51.9,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/feeds.py"
+ },
+ {
+  "name": "F03_feeds_fingerprint_error_rc0",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 53.5,
+  "traceback": true,
+  "tail": "AssertionError: (0, b\"feeds: \\xd0\\xbf\\xd1\\x80\\xd0\\xbe\\xd1\\x84\\xd1\\x96\\xd0\\xbb\\xd1\\x8c /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpydx6okzg/fbadfp/interests.md \\xd0\\xbd\\xd0\\xb5 \\xd1\\x87\\xd0\\xb8\\xd1\\x82\\xd0\\xb0\\xd1\\x94\\xd1\\x82\\xd1\\x8c\\xd1\\x81\\xd1\\x8f (PermissionError: [Errno 13] Permission den",
+  "file": "scripts/feeds.py"
+ },
+ {
+  "name": "F04_feeds_home_override_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 50.1,
+  "traceback": true,
+  "tail": "AssertionError: (2, b'feeds: \\xd0\\xba\\xd0\\xbe\\xd0\\xbd\\xd1\\x84\\xd1\\x96\\xd0\\xb3 \\xd0\\xbd\\xd0\\xb5\\xd0\\xb2\\xd0\\xb0\\xd0\\xbb\\xd1\\x96\\xd0\\xb4\\xd0\\xbd\\xd0\\xb8\\xd0\\xb9 \\xe2\\x80\\x94 config.yaml \\xd0\\xbd\\xd0\\xb5 \\xd0\\xbf\\xd0\\xb0\\xd1\\x80\\xd1\\x81\\xd0\\xb8\\xd1\\x82\\xd1\\x8c\\xd1\\x81\\xd1\\x8f (ParserError: while parsin",
+  "file": "scripts/feeds.py"
+ },
+ {
+  "name": "F05_feeds_list_mark_no_rstrip",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 50.0,
+  "traceback": true,
+  "tail": "AssertionError: (0, b' \\xc2\\xb7 A                          https://a/feed/\\nfeeds: 1/1 \\xd1\\x83 \\xd1\\x87\\xd0\\xb8\\xd1\\x82\\xd0\\xb0\\xd1\\x87\\xd1\\x96, \\xd1\\x83\\xd1\\x81\\xd1\\x8c\\xd0\\xbe\\xd0\\xb3\\xd0\\xbe \\xd1\\x81\\xd1\\x82\\xd1\\x80\\xd1\\x96\\xd1\\x87\\xd0\\xbe\\xd0\\xba 1\\n', b'')",
+  "file": "scripts/feeds.py"
+ },
+ {
+  "name": "I01_fetch_inner_join_orphans_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 54.3,
+  "traceback": true,
+  "tail": "AssertionError: 2",
+  "file": "scripts/prep_input.py"
+ },
+ {
+  "name": "I02_fetch_is_read_null_excluded",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 60.4,
+  "traceback": true,
+  "tail": "AssertionError: 2",
+  "file": "scripts/prep_input.py"
+ },
+ {
+  "name": "I03_fetch_order_asc",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 57.3,
+  "traceback": true,
+  "tail": "AssertionError: [{'id': 1, 'blog': 'B', 'category': '', 'title': 'a', 'url': 'u1', 'published': '2026-12-19', 'tags': ''}, {'id': 2, 'blog': 'B', 'category': '', 'title': 'b', 'url': 'u2', 'published': '2026-12-20', 'tags': ''}]",
+  "file": "scripts/prep_input.py"
+ },
+ {
+  "name": "I04_write_input_overwrites",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 56.5,
+  "traceback": true,
+  "tail": "AssertionError: write_input overwrote an existing input",
+  "file": "scripts/prep_input.py"
+ },
+ {
+  "name": "I05_build_payload_unread_zero",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 59.3,
+  "traceback": true,
+  "tail": "AssertionError: 0",
+  "file": "scripts/prep_input.py"
+ },
+ {
+  "name": "I06_print_config_explicit_lost",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 63.9,
+  "traceback": true,
+  "tail": "AssertionError: {'db': '/var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpokiontgs/x.db', 'db_is_default': False, 'adapter_explicit': False}",
+  "file": "scripts/prep_input.py"
+ },
+ {
+  "name": "I07_build_payload_ignores_interests_arg",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 66.1,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/prep_input.py"
+ },
+ {
+  "name": "J01_schema_input_id_minlength_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 41.4,
+  "traceback": true,
+  "tail": "AssertionError: {'type': 'string'}",
+  "file": "assets/slots-input.schema.json"
+ },
+ {
+  "name": "J02_schema_input_tier_enum_order",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 41.1,
+  "traceback": true,
+  "tail": "AssertionError: ['red', 'yellow', 'niche', 'signal', 'green']",
+  "file": "assets/slots-input.schema.json"
+ },
+ {
+  "name": "J03_schema_input_quota_extra",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 41.1,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "assets/slots-input.schema.json"
+ },
+ {
+  "name": "J04_schema_input_counts_min_drift",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 38.0,
+  "traceback": true,
+  "tail": "AssertionError: ('input schema drift', ['$.counts.articles: minimum 1 got 0'])",
+  "file": "assets/slots-input.schema.json"
+ },
+ {
+  "name": "J05_schema_output_required_order",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 40.1,
+  "traceback": true,
+  "tail": "AssertionError: (['published', 'picks', 'reds', 'cut', 'evicted', 'concession', 'concession_line', 'footer', 'counts'], ['published', 'reds', 'picks', 'cut', 'evicted', 'concession', 'concession_line', 'footer', 'counts'])",
+  "file": "assets/slots-output.schema.json"
+ },
+ {
+  "name": "J06_schema_output_counts_niche_missing",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 40.1,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "assets/slots-output.schema.json"
+ },
+ {
+  "name": "J07_schema_output_concession_key_enum",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 38.2,
+  "traceback": true,
+  "tail": "AssertionError: ('output schema drift', {'key': 'fx_took_last_slot'}, [\"$.concession.key: 'fx_took_last_slot' not in ['quota_cluster_cut', 'cap_all_red']\"])",
+  "file": "assets/slots-output.schema.json"
+ },
+ {
+  "name": "J08_schema_output_footer_formula_type",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 32.2,
+  "traceback": true,
+  "tail": "AssertionError: ('output schema drift', None, [\"$.footer.formula: want ['integer'] got str\"])",
+  "file": "assets/slots-output.schema.json"
+ },
+ {
+  "name": "L01_stale_nonmap_fresh",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 32.4,
+  "traceback": true,
+  "tail": "AssertionError: ('nonmap_input', 0, b'read \\xd0\\xbf\\xd1\\x80\\xd0\\xbe\\xd0\\xbf\\xd1\\x83\\xd1\\x89\\xd0\\xb5\\xd0\\xbd\\xd0\\xbe: \\xd1\\x83 \\xd0\\xb2\\xd1\\x85\\xd0\\xbe\\xd0\\xb4\\xd1\\x96 \\xd0\\xbd\\xd0\\xb5\\xd0\\xbc\\xd0\\xb0\\xd1\\x94 URL \\xd1\\x81\\xd1\\x82\\xd0\\xb0\\xd1\\x82\\xd0\\xb5\\xd0\\xb9 \\xe2\\x80\\x94 \\xd0\\xbd\\xd0\\xb5\\xd0\\xbc\\x",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "L02_stale_invalid_freshness_ok",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 38.6,
+  "traceback": true,
+  "tail": "AssertionError: вхід застарілий: 0.0 год > freshness_hours=0 (generated_at 2026-12-21T12:43:14+00:00)",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "L03_latest_future_included",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 38.5,
+  "traceback": true,
+  "tail": "AssertionError: 2030-01-05",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "L04_resolve_day_none_adapter_rolls",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 39.3,
+  "traceback": true,
+  "tail": "AssertionError: 2026-12-20",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "N01_flags_explicit_any_sources_map",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.1,
+  "traceback": true,
+  "tail": "AssertionError: b''",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "N02_deep_merge_flat_overwrite",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: slots: ValueError: конфіг невалідний — `quotas.fx.pattern`: непорожній список рядків (отримано None); `quotas.security.pattern`: непорожній список рядків (отримано None)",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "N03_quota_seed_niche_max_zero",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 38.4,
+  "traceback": true,
+  "tail": "AssertionError: {'pattern': ['реліз'], 'min_slots': 0, 'max_slots': 0, 'seen_key': 'seen_issue_ids'}",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "P01_prep_date_check_removed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 5.3,
+  "traceback": true,
+  "tail": "AssertionError: ('2026-99-99', 0, 'prep: адаптер `none` — статті з БД не читаються (вхід збирається вручну: RSS/посилання)\\nprep: warning — профіль: /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmp9ryaef75/prep_home/interests.md відсутній — digest будується без нього (запусти init або створи фай",
+  "file": "scripts/prep.py"
+ },
+ {
+  "name": "P02_prep_missing_cfg_rc0",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 60.0,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'prep: \\xd0\\xba\\xd0\\xbe\\xd0\\xbd\\xd1\\x84\\xd1\\x96\\xd0\\xb3 /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmp8bpbbjy5/empty/config.yaml \\xd0\\xb2\\xd1\\x96\\xd0\\xb4\\xd1\\x81\\xd1\\x83\\xd1\\x82\\xd0\\xbd\\xd1\\x96\\xd0\\xb9 \\xe2\\x80\\x94 \\xd0\\xbf\\xd0\\xbe\\xd1\\x82\\xd1\\x80\\xd1\\x96\\xd0\\xb1\\xd0\\xb5\\x",
+  "file": "scripts/prep.py"
+ },
+ {
+  "name": "P03_prep_load_errors_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 6.1,
+  "traceback": true,
+  "tail": "AssertionError: ('prep', 0, 'prep: warning — `feeds.feeds` порожній: читач не має жодної стрічки, digest буде порожній (додай фіди, references/setup.md §12)\\nprep: warning — `sources` не задано: читатиметься дефолтна БД /Users/pshepitchak/.blogwatcher-cli/blogwatcher-cli.db. Якщо це не твій читач — ",
+  "file": "scripts/prep.py"
+ },
+ {
+  "name": "P04_prep_validate_errors_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 50.3,
+  "traceback": true,
+  "tail": "AssertionError: ({'version': 2}, 0, b', digest \\xd0\\xb1\\xd1\\x83\\xd0\\xb4\\xd0\\xb5 \\xd0\\xbf\\xd0\\xbe\\xd1\\x80\\xd0\\xbe\\xd0\\xb6\\xd0\\xbd\\xd1\\x96\\xd0\\xb9 (\\xd0\\xb4\\xd0\\xbe\\xd0\\xb4\\xd0\\xb0\\xd0\\xb9 \\xd1\\x84\\xd1\\x96\\xd0\\xb4\\xd0\\xb8, references/setup.md \\xc2\\xa712)\\nprep: warning \\xe2\\x80\\x94 `sources` \\xd0\\xbd\\",
+  "file": "scripts/prep.py"
+ },
+ {
+  "name": "P05_prep_service_keys_kept",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 61.4,
+  "traceback": true,
+  "tail": "AssertionError: ['_feeds_raw', '_labels_present', '_labels_raw', '_raw_sources', 'cap', 'delivery', 'feeds', 'freshness_hours', 'labels', 'language', 'quotas', 'sections', 'security_ceiling', 'sources', 'version']",
+  "file": "scripts/prep.py"
+ },
+ {
+  "name": "P06_prep_implicit_adapter_no_db_read",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 61.7,
+  "traceback": true,
+  "tail": "AssertionError: []",
+  "file": "scripts/prep.py"
+ },
+ {
+  "name": "P07_prep_none_adapter_reads_db",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 72.9,
+  "traceback": true,
+  "tail": "AssertionError: (1, 'prep: ПОМИЛКА читання БД blogwatcher (/var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpvaj8mwma/.blogwatcher-cli/blogwatcher-cli.db): unable to open database file\\n')",
+  "file": "scripts/prep.py"
+ },
+ {
+  "name": "P08_prep_force_defaults_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 68.7,
+  "traceback": true,
+  "tail": "AssertionError: (2, b'prep: \\xd0\\xba\\xd0\\xbe\\xd0\\xbd\\xd1\\x84\\xd1\\x96\\xd0\\xb3 /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmp0dl8hs4a/empty2/config.yaml \\xd0\\xb2\\xd1\\x96\\xd0\\xb4\\xd1\\x81\\xd1\\x83\\xd1\\x82\\xd0\\xbd\\xd1\\x96\\xd0\\xb9 \\xe2\\x80\\x94 \\xd0\\xbf\\xd0\\xbe\\xd1\\x82\\xd1\\x80\\xd1\\x96\\xd0\\xb1\\xd0\\xb5\\",
+  "file": "scripts/prep.py"
+ },
+ {
+  "name": "R01_empty_no_path_lookup",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 50.6,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/reader_bin.py"
+ },
+ {
+  "name": "R02_xok_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 37.7,
+  "traceback": true,
+  "tail": "AssertionError: ('g3noexec', ['--no-scan'], 0, b'prep: warning \\xe2\\x80\\x94 `feeds.feeds` \\xd0\\xbf\\xd0\\xbe\\xd1\\x80\\xd0\\xbe\\xd0\\xb6\\xd0\\xbd\\xd1\\x96\\xd0\\xb9: \\xd1\\x87\\xd0\\xb8\\xd1\\x82\\xd0\\xb0\\xd1\\x87 \\xd0\\xbd\\xd0\\xb5 \\xd0\\xbc\\xd0\\xb0\\xd1\\x94 \\xd0\\xb6\\xd0\\xbe\\xd0\\xb4\\xd0\\xbd\\xd0\\xbe\\xd1\\x97 \\xd1\\x81\\xd1",
+  "file": "scripts/reader_bin.py"
+ },
+ {
+  "name": "R03_isfile_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 39.9,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/reader_bin.py"
+ },
+ {
+  "name": "R04_no_resolve",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 39.9,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/reader_bin.py"
+ },
+ {
+  "name": "R05_bare_name_not_which",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 40.0,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/reader_bin.py"
+ },
+ {
+  "name": "S01_prep_autosync_skipped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 71.0,
+  "traceback": true,
+  "tail": "AssertionError: S01: auto_sync skipped",
+  "file": "scripts/prep_scan.py"
+ },
+ {
+  "name": "S02_scan_gate_nonexplicit_runs_scan",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 71.0,
+  "traceback": true,
+  "tail": "AssertionError: b'news-prep: scan: exit 0\\nnews-prep: \\xd0\\xbd\\xd0\\xb5\\xd0\\xbf\\xd1\\x80\\xd0\\xbe\\xd1\\x87\\xd0\\xb8\\xd1\\x82\\xd0\\xb0\\xd0\\xbd\\xd0\\xb8\\xd1\\x85 0 \\xd0\\xb7 0 \\xd1\\x81\\xd1\\x82\\xd1\\x80\\xd1\\x96\\xd1\\x87\\xd0\\xbe\\xd0\\xba\\nnews-prep: \\xe2\\x86\\x92 /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpxa",
+  "file": "scripts/prep_scan.py"
+ },
+ {
+  "name": "S03_scan_autosync_ignores_no_scan",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 68.9,
+  "traceback": true,
+  "tail": "AssertionError: S03: sync under --no-scan",
+  "file": "scripts/prep_scan.py"
+ },
+ {
+  "name": "S04_scan_failure_warning_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 66.9,
+  "traceback": true,
+  "tail": "AssertionError: b'prep: warning \\xe2\\x80\\x94 `feeds.feeds` \\xd0\\xbf\\xd0\\xbe\\xd1\\x80\\xd0\\xbe\\xd0\\xb6\\xd0\\xbd\\xd1\\x96\\xd0\\xb9: \\xd1\\x87\\xd0\\xb8\\xd1\\x82\\xd0\\xb0\\xd1\\x87 \\xd0\\xbd\\xd0\\xb5 \\xd0\\xbc\\xd0\\xb0\\xd1\\x94 \\xd0\\xb6\\xd0\\xbe\\xd0\\xb4\\xd0\\xbd\\xd0\\xbe\\xd1\\x97 \\xd1\\x81\\xd1\\x82\\xd1\\x80\\xd1\\x96\\xd1\\x87\\xd",
+  "file": "scripts/prep_scan.py"
+ },
+ {
+  "name": "S05_reader_gate_non_explicit_blocks",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 62.1,
+  "traceback": true,
+  "tail": "AssertionError: (2, b'prep: \\xd0\\xba\\xd0\\xbe\\xd0\\xbd\\xd1\\x84\\xd1\\x96\\xd0\\xb3 /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmplyp46kef/empty2/config.yaml \\xd0\\xb2\\xd1\\x96\\xd0\\xb4\\xd1\\x81\\xd1\\x83\\xd1\\x82\\xd0\\xbd\\xd1\\x96\\xd0\\xb9 \\xe2\\x80\\x94 \\xd0\\xb4\\xd0\\xb5\\xd1\\x84\\xd0\\xbe\\xd0\\xbb\\xd1\\x82\\xd0\\xb8 ",
+  "file": "scripts/prep_scan.py"
+ },
+ {
+  "name": "W01_legacy_note_ignores_home_isolation",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 63.2,
+  "traceback": true,
+  "tail": "AssertionError: b'prep: \\xd0\\xba\\xd0\\xbe\\xd0\\xbd\\xd1\\x84\\xd1\\x96\\xd0\\xb3 /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpzvda5c3p/explicit/config.yaml \\xd0\\xb2\\xd1\\x96\\xd0\\xb4\\xd1\\x81\\xd1\\x83\\xd1\\x82\\xd0\\xbd\\xd1\\x96\\xd0\\xb9 \\xe2\\x80\\x94 \\xd0\\xbf\\xd0\\xbe\\xd1\\x82\\xd1\\x80\\xd1\\x96\\xd0\\xb1\\xd0\\xb5\\xd",
+  "file": "scripts/prep_warn.py"
+ },
+ {
+  "name": "W02_read_profile_legacy_fallback_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 54.1,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/prep_warn.py"
+ },
+ {
+  "name": "W03_language_warnings_always_off",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 50.8,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'')",
+  "file": "scripts/prep_warn.py"
+ },
+ {
+  "name": "W04_labels_missing_warning_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 51.1,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'prep: warning \\xe2\\x80\\x94 language=en, \\xd0\\xb0\\xd0\\xbb\\xd0\\xb5 quotas.fx.pattern, quotas.security.pattern \\xd0\\xbc\\xd1\\x96\\xd1\\x81\\xd1\\x82\\xd1\\x8f\\xd1\\x82\\xd1\\x8c \\xd0\\xba\\xd0\\xb8\\xd1\\x80\\xd0\\xb8\\xd0\\xbb\\xd0\\xb8\\xd1\\x86\\xd1\\x8e: \\xd0\\xba\\xd0\\xb2\\xd0\\xbe\\xd1\\x82\\xd0\\xb8 \\xd0\\x",
+  "file": "scripts/prep_warn.py"
+ }
+]

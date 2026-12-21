@@ -85,7 +85,7 @@ def sync(home: Path, cfg: dict, apply: bool) -> int:
               "впиши `sources.adapter: blogwatcher` (або `none`) у config.yaml", file=sys.stderr)
         return 2
     if not isinstance(src, dict):
-        print("feeds: `sources` має бути мапою — виправ config.yaml (references/setup.md §5)",
+        print("feeds: `sources` має бути мапою — виправ config.yaml (references/setup-config.md §5)",
               file=sys.stderr)
         return 2
     if str(src.get("adapter") or "").strip().lower() != "blogwatcher":

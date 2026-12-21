@@ -90,6 +90,8 @@ def validate_feeds(feeds) -> list:
         url = it.get("url")
         if not isinstance(url, str) or not url.strip():
             e.append(f"`feeds.feeds[{i}].url`: непорожній рядок (отримано {url!r})")
+        elif not url.strip().lower().startswith(("http://", "https://")):
+            e.append(f"`feeds.feeds[{i}].url`: лише http:// або https:// (отримано {url!r})")
         nm = it.get("name")
         if not isinstance(nm, str) or not nm.strip():
             e.append(f"`feeds.feeds[{i}].name`: непорожній рядок (отримано {nm!r})")

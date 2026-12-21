@@ -20,7 +20,7 @@ A Hermes Agent skill for a **personal news brief**: it clusters raw articles by 
 - **Verification budget** — only the top `cap + 2` clusters get `web_extract`; a fallback ladder (`web_search` on the exact headline + domain → marked unverified) covers extraction failures. No raw HTTP from Bash or scripts: network access goes only through the agent's web tools.
 - **Feedback rules** — `+` / `-` / `~` lines in `feedback.md` tune the profile; numbers live only in `config.yaml`.
 - **Feeds derived from topics** — `prep.py` auto-syncs RSS/Atom feeds for new topics into a `blogwatcher` reader (`sources.adapter: blogwatcher | none`).
-- **Self-check** — `scripts/news_sim_check.py` runs the contract suite: scenarios A–D, metamorphic sweeps, CLI/config edge cases, finish lifecycle + per-id marking, docs-vs-code, seeded fuzz + differential check (5000 runs each), and an e2e `prep → select → finish` fixture; `scripts/feeds.py selftest` validates feed diffing without network or DB.
+- **Self-check** — `scripts/news_sim_check.py` runs the compact shipped contract check (slots scenarios, config validation, exact-URL per-id citation regressions, feed scheme allowlist + `feeds.py selftest`); the full 5000-run fuzz/differential contract suite and five mutation harnesses live in repo `dev/` and are never bundled.
 
 No personal data ships in the skill: reader profile, topics, language, sections and numbers come from `$NEWS_DIGEST_HOME` (default `~/.hermes/news-digest`), created on first run by the guided `init` flow.
 
@@ -61,11 +61,11 @@ skills/news-brief/
     ├── news_config.py, news_defaults.py, news_validate.py,
     │   news_validate_quotas.py, news_validate_feed.py, news_util.py
     ├── reader_env.py, reader_bin.py                   # single env helper + validated binary
-    ├── news_sim_lib.py, news_sim_items*.py            # synthetic fixtures
-    ├── news_fuzz_check.py, news_fuzz_props.py, news_fuzz_gen.py
-    ├── news_diff_check.py, news_diff_ref.py, news_diff_flags.py, news_diff_gen.py
-    ├── news_sim_check.py + news_check_*.py            # contract-suite modules
+    ├── news_sim_check.py, news_selfcase.py            # compact shipped self-check (< 8 KB each)
 ```
+
+Dev-only tooling (never published): `dev/contract/` (full contract modules) and `dev/harnesses/`
+(five mutation harnesses); run `python3 dev/run_contract.py [--light]`.
 
 ## Requirements
 

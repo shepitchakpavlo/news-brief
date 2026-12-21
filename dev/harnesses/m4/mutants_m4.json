@@ -1,0 +1,674 @@
+[
+ [
+  "D1_usage_exit3",
+  "scripts/digest.py",
+  "              file=sys.stderr)\n        return 2\n    cmd, rest = argv[0], argv[1:]",
+  "              file=sys.stderr)\n        return 3\n    cmd, rest = argv[0], argv[1:]",
+  "exit code 2->3"
+ ],
+ [
+  "D2_usage_label_trim",
+  "scripts/digest.py",
+  "\"  digest.py select ... → published / cut / concession / footer\\n\"",
+  "\"  digest.py select ... → published / cut\\n\"",
+  "string literal change usage"
+ ],
+ [
+  "D3_order_swapped",
+  "scripts/digest.py",
+  "ORDER = (\"prep\", \"select\", \"finish\")",
+  "ORDER = (\"select\", \"prep\", \"finish\")",
+  "swapped tuple order"
+ ],
+ [
+  "S1_ensure_ascii_true",
+  "scripts/slots.py",
+  "text = json.dumps(res, ensure_ascii=False, indent=2)",
+  "text = json.dumps(res, ensure_ascii=True, indent=2)",
+  "encoding output bytes"
+ ],
+ [
+  "S2_default_home_cfg_ignored",
+  "scripts/slots.py",
+  "    if home_cfg.exists():",
+  "    if False:",
+  "removed branch"
+ ],
+ [
+  "S3_out_arg_ignored",
+  "scripts/slots.py",
+  "        if args.out:",
+  "        if False:",
+  "removed branch/arg ignored"
+ ],
+ [
+  "S4_parse_exit_zero",
+  "scripts/slots.py",
+  "        return int(e.code or 0)",
+  "        return 0",
+  "removed return value/exit code"
+ ],
+ [
+  "SC1_empty_pattern_matches",
+  "scripts/slots_core.py",
+  "return any(str(p).strip().lower() in hay for p in pattern or [] if str(p).strip())",
+  "return any(str(p).strip().lower() in hay for p in pattern or [\"\"])",
+  "removed guard/filter"
+ ],
+ [
+  "SC2_zero_treated_none",
+  "scripts/slots_core.py",
+  "    return default if v is None else int(v)",
+  "    return default if not v else int(v)",
+  "changed comparison"
+ ],
+ [
+  "SC3_fmt_keyerror_uncaught",
+  "scripts/slots_core.py",
+  "    except (KeyError, IndexError, ValueError) as e:",
+  "    except (IndexError, ValueError) as e:",
+  "removed except branch"
+ ],
+ [
+  "SR1_published_order_swap",
+  "scripts/slots_result.py",
+  "    published = reds + picks",
+  "    published = picks + reds",
+  "swapped operands"
+ ],
+ [
+  "SR2_counts_cmp_swap",
+  "scripts/slots_result.py",
+  "    if not (x <= z <= k <= y):",
+  "    if not (x <= z <= y <= k):",
+  "changed comparison"
+ ],
+ [
+  "SR3_zero_counts_rejected",
+  "scripts/slots_result.py",
+  "or isinstance(counts[key], bool) or counts[key] < 0):",
+  "or isinstance(counts[key], bool) or counts[key] <= 0):",
+  "off-by-one comparison"
+ ],
+ [
+  "SR4_counts_drop_niche",
+  "scripts/slots_result.py",
+  "\"counts\": {n: count(published, n) for n in (\"fx\", \"security\", \"niche\")},",
+  "\"counts\": {n: count(published, n) for n in (\"fx\", \"security\")},",
+  "removed element"
+ ],
+ [
+  "SR5_zmx_swap",
+  "scripts/slots_result.py",
+  "\"Z_minus_X\": z - x",
+  "\"Z_minus_X\": x - z",
+  "swapped operands"
+ ],
+ [
+  "SS1_red_slice_offbyone",
+  "scripts/slots_select.py",
+  "    reds = reds[:cap]",
+  "    reds = reds[:cap - 1]",
+  "off-by-one slice"
+ ],
+ [
+  "SS2_guard_slice_offbyone",
+  "scripts/slots_select.py",
+  "    guard_cut = reds[cap:]",
+  "    guard_cut = reds[cap + 1:]",
+  "off-by-one slice"
+ ],
+ [
+  "SS3_fx_slice_offbyone",
+  "scripts/slots_select.py",
+  "    fx_cut = [c for c in reds if \"fx\" in c[\"_q\"]][fx_max:]",
+  "    fx_cut = [c for c in reds if \"fx\" in c[\"_q\"]][fx_max + 1:]",
+  "off-by-one slice"
+ ],
+ [
+  "SS4_ceil_slice_offbyone",
+  "scripts/slots_select.py",
+  "    ceil_cut = [c for c in reds if \"security\" in c[\"_q\"]][ceiling:]",
+  "    ceil_cut = [c for c in reds if \"security\" in c[\"_q\"]][ceiling - 1:]",
+  "off-by-one slice"
+ ],
+ [
+  "SS5_result_args_swap",
+  "scripts/slots_select.py",
+  "    return result(len(items), reds, picks, cut, eng.evicted, concession, counts,",
+  "    return result(len(items), picks, reds, cut, eng.evicted, concession, counts,",
+  "swapped arguments"
+ ],
+ [
+  "SS7_sec_lt_le",
+  "scripts/slots_select.py",
+  "    if eng.cur[\"security\"] < min(mins[\"security\"], limits[\"security\"]):",
+  "    if eng.cur[\"security\"] <= min(mins[\"security\"], limits[\"security\"]):",
+  "changed comparison"
+ ],
+ [
+  "SQ1_victim_sort_reverse_false",
+  "scripts/slots_quota.py",
+  "            pool.sort(key=lambda c: (TIER_RANK[c[\"tier\"]], c[\"_rank\"]), reverse=True)",
+  "            pool.sort(key=lambda c: (TIER_RANK[c[\"tier\"]], c[\"_rank\"]), reverse=False)",
+  "flipped sorted reverse"
+ ],
+ [
+  "SQ2_while_le",
+  "scripts/slots_quota.py",
+  "        while self.cur[qname] < target:",
+  "        while self.cur[qname] <= target:",
+  "changed comparison"
+ ],
+ [
+  "SQ3_free_slot_ge",
+  "scripts/slots_quota.py",
+  "        if self.cap - len(reds) - len(picks) > 0 and self._caps_ok(target):",
+  "        if self.cap - len(reds) - len(picks) >= 0 and self._caps_ok(target):",
+  "changed comparison"
+ ],
+ [
+  "SQ4_pools_reversed",
+  "scripts/slots_quota.py",
+  "        for pool in self._victim_pools(qname):",
+  "        for pool in reversed(self._victim_pools(qname)):",
+  "flipped order"
+ ],
+ [
+  "SQ5_no_free_early_return_removed",
+  "scripts/slots_quota.py",
+  "        if not no_free:\n            return False",
+  "        if False:\n            return False",
+  "removed early return"
+ ],
+ [
+  "SQ6_target_min_max",
+  "scripts/slots_quota.py",
+  "        target = min(self.mins[qname], self.limits[qname])",
+  "        target = max(self.mins[qname], self.limits[qname])",
+  "min/max swap"
+ ],
+ [
+  "P1_missing_cfg_rc3",
+  "scripts/prep.py",
+  "        note = legacy_note(home)\n        if note:\n            print(note, file=sys.stderr)\n        return 2",
+  "        note = legacy_note(home)\n        if note:\n            print(note, file=sys.stderr)\n        return 3",
+  "exit code 2->3"
+ ],
+ [
+  "P2_print_config_fallthrough",
+  "scripts/prep.py",
+  "    if args.print_config:\n        print_config(cfg)\n        return 0",
+  "    if args.print_config:\n        print_config(cfg)",
+  "removed early return"
+ ],
+ [
+  "P3_date_ignored",
+  "scripts/prep.py",
+  "    day = args.date or date.today().isoformat()",
+  "    day = date.today().isoformat()",
+  "arg ignored"
+ ],
+ [
+  "P4_input_exists_rc3",
+  "scripts/prep.py",
+  "              f\"--date (references/setup-ops.md §6)\", file=sys.stderr)\n        return 2",
+  "              f\"--date (references/setup-ops.md §6)\", file=sys.stderr)\n        return 3",
+  "exit code 2->3"
+ ],
+ [
+  "P5_db_error_rc2",
+  "scripts/prep.py",
+  "            print(f\"prep: ПОМИЛКА читання БД blogwatcher ({db}): {e}\", file=sys.stderr)\n            return 1",
+  "            print(f\"prep: ПОМИЛКА читання БД blogwatcher ({db}): {e}\", file=sys.stderr)\n            return 2",
+  "exit code 1->2"
+ ],
+ [
+  "PI1_read_text_unreadable_msg",
+  "scripts/prep_input.py",
+  "    except Exception:  # noqa: BLE001\n        return \"\"",
+  "    except Exception:  # noqa: BLE001\n        return \"unreadable\"",
+  "except branch change"
+ ],
+ [
+  "PI2_published_slice7",
+  "scripts/prep_input.py",
+  "\"published\": str(r[\"published_date\"] or \"\")[:10],",
+  "\"published\": str(r[\"published_date\"] or \"\")[:7],",
+  "off-by-one slice"
+ ],
+ [
+  "PI3_db_default_inverted",
+  "scripts/prep_input.py",
+  "        \"db_is_default\": not raw_src.get(\"bw_db\"),",
+  "        \"db_is_default\": bool(raw_src.get(\"bw_db\")),",
+  "inverted condition"
+ ],
+ [
+  "PI4_id_string",
+  "scripts/prep_input.py",
+  "    return [{\"id\": r[\"id\"], \"blog\": r[\"blog\"] or \"\", \"category\": \"\", \"title\": r[\"title\"],",
+  "    return [{\"id\": str(r[\"id\"]), \"blog\": r[\"blog\"] or \"\", \"category\": \"\", \"title\": r[\"title\"],",
+  "type change"
+ ],
+ [
+  "PI5_tags_dropped",
+  "scripts/prep_input.py",
+  "\"tags\": (r[\"categories\"] + \" \") if r[\"categories\"] else \"\"}",
+  "\"tags\": \"\"}",
+  "field dropped"
+ ],
+ [
+  "PS1_scan_args_swap",
+  "scripts/prep_scan.py",
+  "                r = subprocess.run([str(bw), \"--db\", str(db), \"scan\"],",
+  "                r = subprocess.run([str(bw), str(db), \"--db\", \"scan\"],",
+  "swapped arguments"
+ ],
+ [
+  "PS2_scan_error_literal",
+  "scripts/prep_scan.py",
+  "                return f\"scan: помилка {type(e).__name__}\"",
+  "                return f\"scan: error {type(e).__name__}\"",
+  "string literal change"
+ ],
+ [
+  "PS3_scan_except_reraises",
+  "scripts/prep_scan.py",
+  "            except Exception as e:  # noqa: BLE001\n                return f\"scan: помилка {type(e).__name__}\"",
+  "            except Exception:  # noqa: BLE001\n                raise",
+  "removed except branch"
+ ],
+ [
+  "PW1_legacy_no_hits_return_removed",
+  "scripts/prep_warn.py",
+  "    if not hits:\n        return \"\"",
+  "    if False:\n        return \"\"",
+  "removed early return"
+ ],
+ [
+  "PW3_lang_endswith",
+  "scripts/prep_warn.py",
+  "    if not lang or lang.lower().startswith(\"uk\"):",
+  "    if not lang or lang.lower().endswith(\"uk\"):",
+  "changed comparison"
+ ],
+ [
+  "PW4_shadow_and_to_or",
+  "scripts/prep_warn.py",
+  "            if own.exists() and old.exists():",
+  "            if own.exists() or old.exists():",
+  "boolean comparison"
+ ],
+ [
+  "F1_selftest_fallthrough",
+  "scripts/feeds.py",
+  "    if args.cmd == \"selftest\":\n        return selftest()",
+  "    if args.cmd == \"selftest\":\n        pass",
+  "removed early return"
+ ],
+ [
+  "F2_fingerprint_list_branch",
+  "scripts/feeds.py",
+  "    if args.cmd == \"fingerprint\":",
+  "    if args.cmd == \"list\":",
+  "changed condition"
+ ],
+ [
+  "F3_validate_rc3",
+  "scripts/feeds.py",
+  "    errs = ncfg.validate(cfg)\n    if errs:\n        for m in errs:\n            print(f\"feeds: конфіг невалідний — {m}\", file=sys.stderr)\n        return 2",
+  "    errs = ncfg.validate(cfg)\n    if errs:\n        for m in errs:\n            print(f\"feeds: конфіг невалідний — {m}\", file=sys.stderr)\n        return 3",
+  "exit code 2->3"
+ ],
+ [
+  "F4_summary_literal",
+  "scripts/feeds.py",
+  "print(f\"feeds: {sum(1 for w in want if w['url'].rstrip('/') in have)}/{len(want)} у читачі, \"",
+  "print(f\"feeds: {sum(1 for w in want if w['url'].rstrip('/') in have)}/{len(want)} в читачі, \"",
+  "string literal change"
+ ],
+ [
+  "F5_raw_feeds_compare_inverted",
+  "scripts/feeds.py",
+  "            elif raw_feeds.get(\"feeds\") == []:",
+  "            elif raw_feeds.get(\"feeds\") != []:",
+  "inverted condition"
+ ],
+ [
+  "FC1_feed_url_swap",
+  "scripts/feeds_core.py",
+  "        out[(feed or url).rstrip(\"/\")] = name",
+  "        out[(url or feed).rstrip(\"/\")] = name",
+  "swapped arguments"
+ ],
+ [
+  "FC2_fingerprint_slice8",
+  "scripts/feeds_core.py",
+  "    return h.hexdigest()[:16]",
+  "    return h.hexdigest()[:8]",
+  "off-by-one slice"
+ ],
+ [
+  "FC3_autosync_ne",
+  "scripts/feeds_core.py",
+  "    if seen == fp:\n        return",
+  "    if seen != fp:\n        return",
+  "flipped comparison"
+ ],
+ [
+  "FC4_sync_count_swap",
+  "scripts/feeds_core.py",
+  "    print(f\"feeds: додано {len(todo) - failed} з {len(todo)}\")",
+  "    print(f\"feeds: додано {failed} з {len(todo)}\")",
+  "swapped operands"
+ ],
+ [
+  "FC5_tracked_error_print_dropped",
+  "scripts/feeds_core.py",
+  "        print(f\"feeds: БД не читається ({e})\", file=sys.stderr)\n        return {}",
+  "        return {}",
+  "removed except branch"
+ ],
+ [
+  "FN1_stale_rc2",
+  "scripts/finish.py",
+  "            return 3                   # 3 ≠ 0: cron/watchdog must see the digest was not delivered",
+  "            return 2                   # 3 ≠ 0: cron/watchdog must see the digest was not delivered",
+  "exit code 3->2"
+ ],
+ [
+  "FN2_stamp_name_changed",
+  "scripts/finish.py",
+  "    names = [f\"{day}.md\", f\"{day}-{stamp}.md\"] + [f\"{day}-{stamp}-{i}.md\" for i in range(1, 1000)]",
+  "    names = [f\"{day}.md\", f\"{day}-{stamp}-0.md\"] + [f\"{day}-{stamp}-{i}.md\" for i in range(1, 1000)]",
+  "string literal name change"
+ ],
+ [
+  "FN3_archive_msg_literal",
+  "scripts/finish.py",
+  "    print(f\"архів: {dst} ({len(text)} симв.)\")",
+  "    print(f\"архів: {dst} ({len(text)} символів)\")",
+  "string literal change"
+ ],
+ [
+  "FN4_stdin_rc3",
+  "scripts/finish.py",
+  "            print(f\"finish: --stdin не є UTF-8 ({e}) — нічого не зроблено\", file=sys.stderr)\n            return 2",
+  "            print(f\"finish: --stdin не є UTF-8 ({e}) — нічого не зроблено\", file=sys.stderr)\n            return 3",
+  "exit code 2->3"
+ ],
+ [
+  "FN5_stamp_minutes",
+  "scripts/finish.py",
+  "    stamp = datetime.now().strftime(\"%H%M%S\")",
+  "    stamp = datetime.now().strftime(\"%H%M\")",
+  "format string change"
+ ],
+ [
+  "FL1_freshness_lt",
+  "scripts/finish_life.py",
+  "    if age_h <= limit:\n        return \"\"",
+  "    if age_h < limit:\n        return \"\"",
+  "changed stale freshness comparison"
+ ],
+ [
+  "FL2_future_ge",
+  "scripts/finish_life.py",
+  "        if today and d > today:",
+  "        if today and d >= today:",
+  "changed comparison"
+ ],
+ [
+  "FL3_latest_min",
+  "scripts/finish_life.py",
+  "    return max(days) if days else \"\"",
+  "    return min(days) if days else \"\"",
+  "min/max swap"
+ ],
+ [
+  "FL4_yesterday_zero",
+  "scripts/finish_life.py",
+  "        yesterday = (date.fromisoformat(today) - timedelta(days=1)).isoformat()",
+  "        yesterday = (date.fromisoformat(today) - timedelta(days=0)).isoformat()",
+  "off-by-one"
+ ],
+ [
+  "FL5_consumed_partial_slice",
+  "scripts/finish_life.py",
+  "    if (cache / f\"{latest}.md\").exists() or any(cache.glob(f\"{latest}-*.md\")):",
+  "    if (cache / f\"{latest}.md\").exists():",
+  "removed branch"
+ ],
+ [
+  "FL6_others_slice2",
+  "scripts/finish_life.py",
+  "f\"немає входу {inp.name} (у cache є {', '.join(others[:3])}) — \"",
+  "f\"немає входу {inp.name} (у cache є {', '.join(others[:2])}) — \"",
+  "off-by-one slice"
+ ],
+ [
+  "FL7_typeerror_branch_dropped",
+  "scripts/finish_life.py",
+  "    except (TypeError, ValueError):",
+  "    except ValueError:",
+  "removed except branch"
+ ],
+ [
+  "FM1_read_args_swap",
+  "scripts/finish_mark.py",
+  "            r = subprocess.run([str(bw), \"--db\", str(db), \"read\", str(i)],",
+  "            r = subprocess.run([str(bw), str(db), \"--db\", \"read\", str(i)],",
+  "swapped arguments"
+ ],
+ [
+  "FM2_unread_sql_exit_rc1",
+  "scripts/finish_mark.py",
+  "        print(f\"read пропущено: не прочитати набір непрочитаних ({db}): {e}\", file=sys.stderr)\n        return 0",
+  "        print(f\"read пропущено: не прочитати набір непрочитаних ({db}): {e}\", file=sys.stderr)\n        return 1",
+  "exit code 0->1"
+ ],
+ [
+  "FM3_marked_plus_two",
+  "scripts/finish_mark.py",
+  "            if r.returncode == 0:\n                marked += 1",
+  "            if r.returncode == 0:\n                marked += 2",
+  "off-by-one"
+ ],
+ [
+  "FM4_explicit_guard_removed",
+  "scripts/finish_mark.py",
+  "    if not explicit:\n        return None, (",
+  "    if False:\n        return None, (",
+  "removed early return"
+ ],
+ [
+  "FM5_adapter_check_inverted",
+  "scripts/finish_mark.py",
+  "    if ad != \"blogwatcher\":",
+  "    if ad == \"blogwatcher\":",
+  "inverted condition"
+ ],
+ [
+  "FM6_tail_slice_second_last",
+  "scripts/finish_mark.py",
+  "                tail = ((r.stderr or r.stdout or \"\").strip().splitlines() or [\"\"])[-1]",
+  "                tail = ((r.stderr or r.stdout or \"\").strip().splitlines() or [\"\", \"\"])[-2]",
+  "off-by-one slice"
+ ],
+ [
+  "NC1_valid_day_groups_swap",
+  "scripts/news_config.py",
+  "re.fullmatch(r\"[0-9]{4}-[0-9]{2}-[0-9]{2}\", s)",
+  "re.fullmatch(r\"[0-9]{2}-[0-9]{2}-[0-9]{4}\", s)",
+  "regex group swap"
+ ],
+ [
+  "NC2_labels_raw_empty_dict",
+  "scripts/news_config.py",
+  "    cfg[\"_labels_raw\"] = raw_labels if isinstance(raw_labels, dict) else None",
+  "    cfg[\"_labels_raw\"] = raw_labels if isinstance(raw_labels, dict) else {}",
+  "else branch change"
+ ],
+ [
+  "NC3_defaults_flat",
+  "scripts/news_config.py",
+  "            cfg[k].update(v)",
+  "            cfg[k] = v",
+  "removed branch behavior"
+ ],
+ [
+  "NC4_unknown_no_continue",
+  "scripts/news_config.py",
+  "                print(f\"{prog}: warning — невідомий ключ конфігу `{full}` (проігноровано)\",\n                      file=sys.stderr)\n                continue\n            dst[k] = v",
+  "                print(f\"{prog}: warning — невідомий ключ конфігу `{full}` (проігноровано)\",\n                      file=sys.stderr)\n                pass\n            dst[k] = v",
+  "removed continue"
+ ],
+ [
+  "NV1_lang_blank_allowed",
+  "scripts/news_validate.py",
+  "    if not isinstance(lang, str) or not lang.strip():",
+  "    if not isinstance(lang, str) or not lang:",
+  "condition relaxed"
+ ],
+ [
+  "NV2_ceil_cap_plus1",
+  "scripts/news_validate.py",
+  "    elif _is_int(cap) and cap >= 1 and ceil > cap:",
+  "    elif _is_int(cap) and cap >= 1 and ceil > cap + 1:",
+  "off-by-one comparison"
+ ],
+ [
+  "NV3_telegram_endswith",
+  "scripts/news_validate.py",
+  "        tg_ok = (tgt.startswith(\"telegram:\")",
+  "        tg_ok = (tgt.endswith(\"telegram:\")",
+  "changed comparison"
+ ],
+ [
+  "NV4_sections_and",
+  "scripts/news_validate.py",
+  "    elif any(\"<\" in s or \">\" in s for s in secs):",
+  "    elif any(\"<\" in s and \">\" in s for s in secs):",
+  "boolean comparison"
+ ],
+ [
+  "NF1_labels_and_present",
+  "scripts/news_validate_feed.py",
+  "    if labels is not None or present:",
+  "    if labels is not None and present:",
+  "boolean comparison"
+ ],
+ [
+  "NF2_blank_label_allowed",
+  "scripts/news_validate_feed.py",
+  "        if k in labels and (not isinstance(labels[k], str) or not labels[k].strip()):",
+  "        if k in labels and (not isinstance(labels[k], str) or not labels[k]):",
+  "condition relaxed"
+ ],
+ [
+  "NF3_topic_check_inverted",
+  "scripts/news_validate_feed.py",
+  "        if \"topic\" in it and not isinstance(tp, str):",
+  "        if \"topic\" in it and isinstance(tp, str):",
+  "inverted condition"
+ ],
+ [
+  "NF4_feeds_string_no_return",
+  "scripts/news_validate_feed.py",
+  "                 f\"{type(fl).__name__}) — рядок тут не список фідів\")\n        return e\n    for i, it in enumerate(fl):",
+  "                 f\"{type(fl).__name__}) — рядок тут не список фідів\")\n    for i, it in enumerate(fl):",
+  "removed early return"
+ ],
+ [
+  "NQ1_fx_min_zero_allowed",
+  "scripts/news_validate_quotas.py",
+  "        elif name in (\"fx\", \"security\") and mn < 1:",
+  "        elif name in (\"fx\", \"security\") and mn < 0:",
+  "changed comparison"
+ ],
+ [
+  "NQ2_niche_min_two_allowed",
+  "scripts/news_validate_quotas.py",
+  "        elif name == \"niche\" and mn not in (0, 1):",
+  "        elif name == \"niche\" and mn not in (0, 1, 2):",
+  "allowed set extended"
+ ],
+ [
+  "NQ3_min_cap_plus_one",
+  "scripts/news_validate_quotas.py",
+  "            if _is_int(mn) and mn > cap:",
+  "            if _is_int(mn) and mn > cap + 1:",
+  "off-by-one comparison"
+ ],
+ [
+  "NQ4_seen_key_blank_allowed",
+  "scripts/news_validate_quotas.py",
+  "            if not isinstance(sk, str) or not sk.strip():",
+  "            if not isinstance(sk, str) or not sk:",
+  "condition relaxed"
+ ],
+ [
+  "ND1_delivery_order_swap",
+  "scripts/news_defaults.py",
+  "DELIVERY_TARGETS = (\"local\", \"origin\", \"bot-chat\")",
+  "DELIVERY_TARGETS = (\"origin\", \"local\", \"bot-chat\")",
+  "swapped tuple order"
+ ],
+ [
+  "ND2_default_home_changed",
+  "scripts/news_defaults.py",
+  "DEFAULT_HOME = \"~/.hermes/news-digest\"",
+  "DEFAULT_HOME = \"~/.hermes/news-digest2\"",
+  "string literal path change"
+ ],
+ [
+  "ND3_cap_default_14",
+  "scripts/news_defaults.py",
+  "    \"cap\": 15,",
+  "    \"cap\": 14,",
+  "default value change"
+ ],
+ [
+  "NU1_errors_replace",
+  "scripts/news_util.py",
+  "            stream.reconfigure(errors=\"backslashreplace\")",
+  "            stream.reconfigure(errors=\"replace\")",
+  "string literal change"
+ ],
+ [
+  "NU2_sqlite_no_resolve",
+  "scripts/news_util.py",
+  "    p = Path(str(path)).expanduser().resolve()",
+  "    p = Path(str(path)).expanduser()",
+  "removed call"
+ ],
+ [
+  "NU3_safe_stdio_stdout_only",
+  "scripts/news_util.py",
+  "    for stream in (sys.stdout, sys.stderr):",
+  "    for stream in (sys.stdout,):",
+  "removed element/exception handling"
+ ],
+ [
+  "RB1_bw_bin_unstripped",
+  "scripts/reader_bin.py",
+  "    raw = (value or \"\").strip()",
+  "    raw = (value or \"\")",
+  "removed call"
+ ],
+ [
+  "RB2_valueerror_branch_dropped",
+  "scripts/reader_bin.py",
+  "    except (OSError, ValueError):",
+  "    except OSError:",
+  "removed except branch"
+ ],
+ [
+  "RE1_env_home_falls_to_HOME",
+  "scripts/reader_env.py",
+  "    return os.environ.get(\"NEWS_DIGEST_HOME\")",
+  "    return os.environ.get(\"NEWS_DIGEST_HOME\") or os.environ.get(\"HOME\")",
+  "fallback added/changed"
+ ]
+]

@@ -1,7 +1,15 @@
-"""reader_env.py — every environment read of the skill scripts, in ONE place."""
+"""reader_env.py — every environment read of the skill scripts, in ONE place.
+
+Only the variables declared in `metadata.hermes.permissions.env` are read:
+NEWS_DIGEST_HOME, PATH, HOME, PYTHONPATH, PYTHONDONTWRITEBYTECODE, TMPDIR.
+No helper enumerates or copies the whole process environment.
+"""
 from __future__ import annotations
 
 import os
+
+ALLOWED_ENV = ("NEWS_DIGEST_HOME", "PATH", "HOME", "PYTHONPATH",
+               "PYTHONDONTWRITEBYTECODE", "TMPDIR")
 
 
 def env_home():
@@ -9,11 +17,16 @@ def env_home():
     return os.environ.get("NEWS_DIGEST_HOME")
 
 
-def env_get(name: str, default=None):
-    """Any one declared variable (kept here so no other module touches os.environ)."""
-    return os.environ.get(name, default)
+def env_path():
+    """$PATH used for the reader binary lookup; empty string when unset."""
+    return os.environ.get("PATH") or ""
 
 
 def env_map() -> dict:
-    """A copy of the process environment for child processes."""
-    return dict(os.environ)
+    """Child-process environment built only from the declared allowlist."""
+    out = {}
+    for name in ALLOWED_ENV:
+        val = os.environ.get(name)
+        if val is not None:
+            out[name] = val
+    return out

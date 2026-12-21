@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import unicodedata
 
 import digest as _digest
 import news_config as _ncfg
@@ -17,10 +18,15 @@ from news_check_util import SCRIPTS, _rc, _reg_cfg
 
 _ASSETS = os.path.join(os.path.dirname(SCRIPTS), "assets")
 _SKILL_MD = open(os.path.join(os.path.dirname(SCRIPTS), "SKILL.md"), encoding="utf-8").read()
-_SETUP_MD = open(os.path.join(os.path.dirname(SCRIPTS), "references", "setup.md"),
-                 encoding="utf-8").read()
+_REFS = os.path.join(os.path.dirname(SCRIPTS), "references")
+_rd = lambda _n: open(os.path.join(_REFS, _n), encoding="utf-8").read()
+_SETUP_MD = _rd("setup.md")
+_SETUP_CONFIG = _rd("setup-config.md")
+_SETUP_OPS = _rd("setup-ops.md")
+_SETUP_ALL = "\n".join(_rd(_n) for _n in ("setup.md", "setup-config.md", "setup-ops.md",
+                                           "setup-details.md", "setup-gotchas.md"))
 
-# docs-vs-code (1): config example == embedded DEFAULTS == setup.md §5 key table & defaults
+# docs-vs-code (1): config example == embedded DEFAULTS == setup-config §5 key table & defaults
 if HAS_YAML:
     assert _ncfg.DEFAULTS == _ncfg.defaults_from_example(), (
         "news_config.DEFAULTS != assets/config.example.yaml")
@@ -29,7 +35,7 @@ if HAS_YAML:
         os.path.join(_ASSETS, "config.example.yaml"), encoding="utf-8").read())
     assert _r14_ex_direct == _ncfg.DEFAULTS, (
         "news_config.DEFAULTS != assets/config.example.yaml (direct YAML read)")
-_sec5 = _SETUP_MD[_SETUP_MD.index("## 5."):_SETUP_MD.index("## 6.")]
+_sec5 = _SETUP_CONFIG[_SETUP_CONFIG.index("## 5."):]
 _doc_keys = set(re.findall(r"^\| `([a-z_][a-z0-9_.*]*)` \|", _sec5, re.M))
 _leaf = {"sources", "quotas", "delivery", "labels", "feeds"}
 _exp_keys = {k for k in _ncfg.DEFAULTS if k not in _leaf}
@@ -55,7 +61,7 @@ assert "`true`" in _rows["feeds.auto_sync"] and "`[]`" in _rows["feeds.feeds"]
 
 # docs-vs-code (2): exit codes in setup §6 == digest.EXIT_CODES
 assert _digest.ORDER == ("prep", "select", "finish"), _digest.ORDER
-_ex_blk = _SETUP_MD[_SETUP_MD.index("Exit-коди"):_SETUP_MD.index("Свіжість, guard")]
+_ex_blk = _SETUP_OPS[_SETUP_OPS.index("Коди виходу"):_SETUP_OPS.index("Свіжість, guard")]
 _script_for = {"prep": "prep.py", "select": "slots.py", "finish": "finish.py"}
 for _cmd, _codes in _digest.EXIT_CODES.items():
     _m = re.search(rf"- `{re.escape(_script_for[_cmd])}`:(.*?)(?=\n- `|\Z)",
@@ -91,23 +97,30 @@ assert re.search(
     r"if none fits, to the FIRST configured section", _SKILL_MD), "G9 placement rule drifted"
 assert 'tier: "signal"' in _SKILL_MD and "after the configured sections" in _SKILL_MD.lower()
 assert "whether or not it is published" in _SKILL_MD
-assert "Достав локально" not in _SETUP_MD
-_prompt = _SETUP_MD[_SETUP_MD.index("prompt: >"):_SETUP_MD.index("prompt: >") + 400]
+assert "Достав локально" not in _SETUP_ALL
+_prompt = _SETUP_OPS[_SETUP_OPS.index("prompt: >"):_SETUP_OPS.index("prompt: >") + 400]
 assert "delivery.target" in _prompt and "finish.py" in _prompt
 
 # merged-docs invariants: ClawScan hardening preserved in docs; bundled files complete
-assert ("docker " + "run") not in _SETUP_MD and "docker compose" in _SETUP_MD, "compose-only docker"
+assert ("docker " + "run") not in _SETUP_ALL and "docker compose" in _SETUP_MD, "compose-only docker"
+assert "Disclosure — add-only feed subscriptions" in _SKILL_MD, "feed add disclosure missing"
+assert "add-only" in _SKILL_MD.lower()
 assert "read-all" in _SKILL_MD and "No bulk `read-all` is ever issued" in _SKILL_MD
 assert "per-article" in _SKILL_MD and "read <id>" in _SKILL_MD
 assert "metadata.hermes.permissions" in _SKILL_MD
-_rfiles = os.path.join(os.path.dirname(SCRIPTS), "references")
+_rfiles = _REFS
 _skill_root = os.path.dirname(SCRIPTS)
 for _d, _sub in (("scripts", SCRIPTS), ("assets", _ASSETS), ("references", _rfiles)):
     for _fn in sorted(os.listdir(_sub)):
         if _fn == "__pycache__" or _fn.endswith(".pyc"):
             continue
+        if _d == "scripts" and _fn.startswith(("news_check_", "news_sim_", "news_fuzz_", "news_diff_")):
+            continue          # dev-contract overlay lives in repo dev/, not in the package
         assert _fn in _SKILL_MD or os.path.join(_d, _fn) in _SKILL_MD, \
             ("file missing from SKILL.md Bundled files", _d, _fn)
+        if _d in ("scripts", "references"):
+            assert os.path.getsize(os.path.join(_sub, _fn)) <= 8192, \
+                ("bundled code/reference over 8 KB", _d, _fn, os.path.getsize(os.path.join(_sub, _fn)))
 for _dead in ("prep_config.py", "prep_validate.py"):
     assert _dead not in _SKILL_MD, ("stale bundled-file reference", _dead)
     assert not os.path.exists(os.path.join(SCRIPTS, _dead)), ("removed file still present", _dead)
@@ -115,7 +128,7 @@ for _dead in ("prep_config.py", "prep_validate.py"):
 # M1 fixes: legacy profile reads declared, dead NEWS_DIGEST_INPUT removed, feeds exit wording
 assert "        - '~/.hermes/news-interests.md'" in _SKILL_MD, "legacy interests read not declared"
 assert "        - '~/.hermes/news-feedback.md'" in _SKILL_MD, "legacy feedback read not declared"
-assert "env: [NEWS_DIGEST_HOME, PATH]" in _SKILL_MD, "env permissions drifted"
+assert "env: [NEWS_DIGEST_HOME, PATH, HOME, PYTHONPATH, PYTHONDONTWRITEBYTECODE, TMPDIR]" in _SKILL_MD, "env permissions drifted"
 assert "NEWS_DIGEST_INPUT" not in _SKILL_MD, "dead env var still documented"
 assert "Nothing else outside `$NEWS_DIGEST_HOME` is read or written." not in _SKILL_MD, \
     "unqualified read-scope claim is false (legacy profile)"
@@ -128,3 +141,21 @@ for _fn in sorted(os.listdir(SCRIPTS)):
         assert _oe not in _src and _ge not in _src, ("env read outside reader_env", _fn)
 _feeds_ln = [ln for ln in _ex_blk.splitlines() if ln.startswith("- `feeds.py`")][0]
 assert "лише для `sync`" in _feeds_ln, _feeds_ln
+
+# ClawScan AE4 / TP4 / SQP-3 / AE1 evidence in docs and package files
+assert "description: 'News briefs: read, filter, tune; add feeds; mark cited read.'" in _SKILL_MD, \
+    "description must disclose add-only feeds + cited marking (TP4)"
+assert "фіксований контракт" in _SETUP_ALL, "stderr Ukrainian language contract not justified (SQP-3)"
+_mixed = re.compile(r"[A-Za-zА-Яа-яІіЇїЄєҐґ'’-]+")
+for _d, _sub in (("scripts", SCRIPTS), ("assets", _ASSETS), ("references", _REFS)):
+    for _fn in sorted(os.listdir(_sub)):
+        if _fn == "__pycache__" or _fn.endswith(".pyc"):
+            continue
+        if _d == "scripts" and _fn.startswith(("news_check_", "news_sim_", "news_fuzz_", "news_diff_")):
+            continue
+        _txt = open(os.path.join(_sub, _fn), encoding="utf-8").read()
+        for _m in _mixed.finditer(_txt):
+            _w = _m.group(0)
+            _lat = any("LATIN" in unicodedata.name(_c, "") for _c in _w)
+            _cyr = any("CYRILLIC" in unicodedata.name(_c, "") for _c in _w)
+            assert not (_lat and _cyr), ("mixed-script token (AE4)", _d, _fn, _w)

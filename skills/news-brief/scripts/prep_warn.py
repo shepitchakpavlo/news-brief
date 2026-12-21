@@ -17,7 +17,7 @@ def legacy_note(home: Path) -> str:
         return ""
     return (f"prep: знайдено старий профіль {', '.join(hits)} — ЯКЩО ЦЕ ТВІЙ попередній профіль, "
             f"імпортуй його (cp), а не шаблон із assets/; якщо ти тут уперше — профіль не твій, "
-            f"бери шаблон (references/setup.md §4, §8)")
+            f"бери шаблон (references/setup.md §4, setup-details.md §8)")
 
 
 def legacy_shadow_warnings(home: Path) -> bool:
@@ -28,7 +28,7 @@ def legacy_shadow_warnings(home: Path) -> bool:
             own, old = home / f"{key}.md", Path(LEGACY_DIR, name).expanduser()
             if own.exists() and old.exists():
                 print(f"prep: warning — {own} перекриває легасі {old}; якщо це шаблон, "
-                      f"а не твій профіль, перепиши його з легасі-файлу (references/setup.md §8)",
+                      f"а не твій профіль, перепиши його з легасі-файлу (references/setup-details.md §8)",
                       file=sys.stderr)
     return legacy
 
@@ -61,11 +61,11 @@ def language_warnings(cfg: dict) -> None:
     raw_labels = cfg.get("_labels_raw")
     if not isinstance(raw_labels, dict):
         print(f"prep: warning — language={lang}, але `labels` не задано: усі видимі "
-              f"рядки лишаться українськими з прикладу (references/setup.md §5)",
+              f"рядки лишаться українськими з прикладу (references/setup-config.md §5)",
               file=sys.stderr)
     else:
         missing = _labels_missing(raw_labels)
         if missing:
             print(f"prep: warning — language={lang}, але labels без ключів: "
                   f"{', '.join(missing)} — вони лишаться українськими з прикладу "
-                  f"(references/setup.md §5)", file=sys.stderr)
+                  f"(references/setup-config.md §5)", file=sys.stderr)

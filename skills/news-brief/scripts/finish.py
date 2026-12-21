@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 from datetime import date, datetime
 from pathlib import Path
 
@@ -32,8 +33,26 @@ from finish_mark import mark  # noqa: E402
 from reader_bin import resolve_reader_bin  # noqa: E402
 
 
+def _file_text(raw: str, home: Path) -> str:
+    """Read the brief only from a regular UTF-8 file inside the data dir or temp dir."""
+    p = Path(raw).expanduser()
+    if p.is_symlink():
+        raise OSError(f"symlink refused: {raw}")
+    rp = p.resolve()
+    roots = (Path(tempfile.gettempdir()).resolve(), home.resolve())
+    if not any(rp == r or r in rp.parents for r in roots):
+        raise OSError(f"path outside data dir/temp dir: {raw}")
+    if not rp.is_file():
+        raise OSError(f"not a regular file: {raw}")
+    return rp.read_bytes().decode("utf-8")
+
+
 def _write_archive(arch: Path, day: str, text: str) -> Path:
     """Exclusive-create archive; never overwrite, clean up a failed partial write."""
+    if arch.is_symlink():
+        raise OSError("archive directory is a symlink")
+    if arch.exists() and not arch.is_dir():
+        raise OSError("archive path is not a directory")
     arch.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%H%M%S")
     names = [f"{day}.md", f"{day}-{stamp}.md"] + [f"{day}-{stamp}-{i}.md" for i in range(1, 1000)]
@@ -58,7 +77,7 @@ def main(argv=None) -> int:
     ncfg.safe_stdio()
     ap = argparse.ArgumentParser(
         description="Архівувати дайджест у $NEWS_DIGEST_HOME/cache і позначити цитовані статті прочитаними.")
-    ap.add_argument("--file", help="шлях до markdown-файлу з дайджестом")
+    ap.add_argument("--file", help="шлях до markdown файлу з дайджестом (у temp або каталозі даних)")
     ap.add_argument("--stdin", action="store_true", help="читати дайджест зі stdin")
     ap.add_argument("--no-read-all", action="store_true",
                     help="архівувати, але не позначати жодної статті прочитаною")
@@ -108,7 +127,7 @@ def main(argv=None) -> int:
             return 2
     elif args.file:
         try:
-            text = Path(args.file).expanduser().read_bytes().decode("utf-8")
+            text = _file_text(args.file, home)
         except (OSError, UnicodeDecodeError) as e:
             print(f"finish: не читається {args.file}: {e}", file=sys.stderr)
             return 2

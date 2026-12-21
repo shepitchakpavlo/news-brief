@@ -1,0 +1,552 @@
+[
+ {
+  "name": "R14_D01_noargs_rc0",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 57.8,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'digest: \\xd0\\xbf\\xd1\\x96\\xd0\\xb4\\xd0\\xba\\xd0\\xbe\\xd0\\xbc\\xd0\\xb0\\xd0\\xbd\\xd0\\xb4\\xd0\\xb0 \\xd0\\xbe\\xd0\\xb4\\xd0\\xbd\\xd0\\xb0 \\xd0\\xb7 prep | select | finish\\n  digest.py prep ...   \\xe2\\x86\\x92 cache/input_<date>.json\\n  digest.py select ... \\xe2\\x86\\x92 published / cut / concessi",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "R14_D02_unknown_cmd_no_guard",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 56.2,
+  "traceback": true,
+  "tail": "AssertionError: (1, b'Traceback (most recent call last):\\n  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_merge/w_r14_R14_D02_unknown_cmd_no_guard/scripts/digest.py\", line 56, in <module>\\n    sys.exit(main())\\n             ^^^^^^\\n  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_merge/w_r1",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "R14_D03_select_args_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 56.9,
+  "traceback": true,
+  "tail": "AssertionError: (2, b'usage: digest.py [-h] --input INPUT [--config CONFIG] [--out OUT]\\ndigest.py: error: the following arguments are required: --input\\n')",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "R14_D04_drop_nonzero_exit",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 57.1,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'slots: ValueError: \\xd0\\xba\\xd0\\xbe\\xd0\\xbd\\xd1\\x84\\xd1\\x96\\xd0\\xb3 \\xd0\\xbd\\xd0\\xb5\\xd0\\xb2\\xd0\\xb0\\xd0\\xbb\\xd1\\x96\\xd0\\xb4\\xd0\\xbd\\xd0\\xb8\\xd0\\xb9 \\xe2\\x80\\x94 `cap`: \\xd1\\x86\\xd1\\x96\\xd0\\xbb\\xd0\\xb5 \\xe2\\x89\\xa5 1 (\\xd0\\xbe\\xd1\\x82\\xd1\\x80\\xd0\\xb8\\xd0\\xbc\\xd0\\xb0\\xd0\\xbd\\xd0",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "R14_D05_order_swapped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 74.4,
+  "traceback": true,
+  "tail": "AssertionError: ('prep', 'finish', 'select')",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "R14_D06_exitcodes_prep1_missing",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 74.8,
+  "traceback": true,
+  "tail": "AssertionError: ('prep', {0, 1, 2}, [0, 2])",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "R14_D07_exitcodes_finish3_to_4",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 73.8,
+  "traceback": true,
+  "tail": "AssertionError: ('finish', {0, 1, 2, 3}, [0, 1, 2, 4])",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "R14_D08_map_select_to_prep",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 66.4,
+  "traceback": true,
+  "tail": "AssertionError: (2, b'usage: digest.py [-h] [--home HOME] [--date DATE] [--no-scan] [--print-config]\\n                 [--force-defaults]\\ndigest.py: error: unrecognized arguments: --input /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpwh8h2s79/g2.json\\n')",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "R14_F01_stale_check_removed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 4.3,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'')",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "R14_F02_stale_boundary_strict",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 44.3,
+  "traceback": true,
+  "tail": "AssertionError: age == freshness_hours must be fresh",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "R14_F03_missing_generated_at_ok",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 43.2,
+  "traceback": true,
+  "tail": "AssertionError: ('missing_gen', 0, b'')",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "R14_F04_adapter_none_freshness_applies",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 43.6,
+  "traceback": true,
+  "tail": "AssertionError: (3, b'finish: \\xd0\\xb2\\xd1\\x85\\xd1\\x96\\xd0\\xb4 \\xd0\\xb7\\xd0\\xb0\\xd1\\x81\\xd1\\x82\\xd0\\xb0\\xd1\\x80\\xd1\\x96\\xd0\\xbb\\xd0\\xb8\\xd0\\xb9: 13.0 \\xd0\\xb3\\xd0\\xbe\\xd0\\xb4 > freshness_hours=12 (generated_at 2026-12-20T23:41:00+00:00) \\xe2\\x80\\x94 \\xd0\\xb0\\xd1\\x80\\xd1\\x85\\xd1\\x96\\xd0\\xb2 \\xd0\\xbd\\",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "R14_F05_missing_input_default_error",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 45.6,
+  "traceback": true,
+  "tail": "AssertionError: (3, b'finish: \\xd0\\xbd\\xd0\\xb5\\xd0\\xbc\\xd0\\xb0\\xd1\\x94 \\xd0\\xb2\\xd1\\x85\\xd0\\xbe\\xd0\\xb4\\xd1\\x83 input_2026-12-21.json (\\xd1\\x83 cache \\xd1\\x94 input_2026-12-20.json) \\xe2\\x80\\x94 \\xd0\\xbf\\xd0\\xb5\\xd1\\x80\\xd0\\xb5\\xd0\\xb7\\xd0\\xb0\\xd0\\xbf\\xd1\\x83\\xd1\\x81\\xd1\\x82\\xd0\\xb8 prep.py \\xd0\\xbd",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "R14_F06_guard_explicit_removed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 4.0,
+  "traceback": true,
+  "tail": "AssertionError: b''",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "R14_F07_guard_dash_items_removed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.4,
+  "traceback": true,
+  "tail": "AssertionError: b'read \\xd0\\xbf\\xd1\\x80\\xd0\\xbe\\xd0\\xbf\\xd1\\x83\\xd1\\x89\\xd0\\xb5\\xd0\\xbd\\xd0\\xbe: \\xd0\\xb0\\xd1\\x80\\xd1\\x85\\xd1\\x96\\xd0\\xb2 \\xd0\\xbd\\xd0\\xb5 \\xd1\\x86\\xd0\\xb8\\xd1\\x82\\xd1\\x83\\xd1\\x94 \\xd0\\xb6\\xd0\\xbe\\xd0\\xb4\\xd0\\xbd\\xd0\\xbe\\xd0\\xb3\\xd0\\xbe URL \\xd1\\x81\\xd1\\x82\\xd0\\xb0\\xd1\\x82\\xd1\\x82\\xd",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "R14_F08_guard_live_count_removed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.3,
+  "traceback": true,
+  "tail": "AssertionError: b'Traceback (most recent call last):\\n  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_merge/w_r14_R14_F08_guard_live_count_removed/scripts/finish.py\", line 146, in <module>\\n    sys.exit(main())\\n             ^^^^^^\\n  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_merge/w_r",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "R14_F09_guard_live_ids_removed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.1,
+  "traceback": true,
+  "tail": "AssertionError: b''",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "R14_F10_mode_guard_removed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 43.9,
+  "traceback": true,
+  "tail": "AssertionError: ('topic', 'read ran in mode', 'topic')",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "R14_F11_archive_overwrite_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 45.9,
+  "traceback": true,
+  "tail": "AssertionError: ['2026-12-21.md']",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "R14_F12_midnight_rollover_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 45.5,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "R14_F13_state_written_by_finish",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 49.0,
+  "traceback": true,
+  "tail": "AssertionError: finish must not write state",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "R14_F14_guard_adapter_bw_removed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.7,
+  "traceback": true,
+  "tail": "AssertionError: b''",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "R14_F15_guard_missing_unread_ids_removed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.4,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'', ['--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmp9qhz603l/already_read/bw.db read 4'])",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "R14_F16_readall_before_archive",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 2.7,
+  "traceback": true,
+  "tail": "AssertionError: ['--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmp0u_kq2vo/cited_one/bw.db read 1', '--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmp0u_kq2vo/cited_one/bw.db read 1']",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "R14_F17_guard_missing_unread_count_removed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 2.7,
+  "traceback": true,
+  "tail": "AssertionError: ['--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpz3u5h7hh/cited_one/bw.db read 1', '--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpz3u5h7hh/cited_one/bw.db read 2', '--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpz3u5h7hh/cited_one/bw.db read 3']",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "R14_N01_cap_zero_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 59.8,
+  "traceback": true,
+  "tail": "AssertionError: ('cap', 0, [])",
+  "file": "scripts/news_validate.py"
+ },
+ {
+  "name": "R14_N02_ceiling_zero_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 63.3,
+  "traceback": true,
+  "tail": "AssertionError: ('N02_ceiling_zero_allowed', '`security_ceiling`: ціле ≥ 1 (отримано 0)', ['`quotas.security.max_slots`: ціле ≥ 1 (отримано 0)', '`quotas.security`: min_slots=1 > max_slots=0 — гарантія більша за стелю, арифметика слотів невизначена'])",
+  "file": "scripts/news_validate.py"
+ },
+ {
+  "name": "R14_N03_ceiling_gt_cap_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 63.5,
+  "traceback": true,
+  "tail": "AssertionError: ('N03_ceiling_gt_cap_allowed', '`security_ceiling`: ≤ cap=2, бо стеля не може перевищувати бюджет (отримано 4)', ['`quotas.security.max_slots`: ≤ cap=2 (отримано 4) — стеля квоти поза бюджетом дайджесту'])",
+  "file": "scripts/news_validate.py"
+ },
+ {
+  "name": "R14_N04_fresh_zero_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 56.4,
+  "traceback": true,
+  "tail": "AssertionError: ('freshness_hours', 0, [])",
+  "file": "scripts/news_validate.py"
+ },
+ {
+  "name": "R14_N05_fresh_bool_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 44.3,
+  "traceback": true,
+  "tail": "AssertionError: ('freshness_hours', True, [])",
+  "file": "scripts/news_validate.py"
+ },
+ {
+  "name": "R14_N06_lang_empty_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 43.7,
+  "traceback": true,
+  "tail": "AssertionError: ('language', '', [])",
+  "file": "scripts/news_validate.py"
+ },
+ {
+  "name": "R14_N07_sections_empty_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 41.7,
+  "traceback": true,
+  "tail": "AssertionError: ('sections', [], [])",
+  "file": "scripts/news_validate.py"
+ },
+ {
+  "name": "R14_N08_sections_angle_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 42.0,
+  "traceback": true,
+  "tail": "AssertionError: ('sections', ['<topic>'], [])",
+  "file": "scripts/news_validate.py"
+ },
+ {
+  "name": "R14_N09_adapter_rss_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 49.3,
+  "traceback": true,
+  "tail": "AssertionError: ('sources.adapter', 'rss', [])",
+  "file": "scripts/news_defaults.py"
+ },
+ {
+  "name": "R14_N10_secmax_mismatch_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 49.4,
+  "traceback": true,
+  "tail": "AssertionError: ('quotas.security.max_slots', 2, [])",
+  "file": "scripts/news_validate.py"
+ },
+ {
+  "name": "R14_N11_label_blank_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 48.7,
+  "traceback": true,
+  "tail": "AssertionError: ('labels.no_items', '   ', [])",
+  "file": "scripts/news_validate_feed.py"
+ },
+ {
+  "name": "R14_N12_formula_subset_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 48.2,
+  "traceback": true,
+  "tail": "AssertionError: ('labels.footer.formula', 'відібрано {X}', [])",
+  "file": "scripts/news_validate_feed.py"
+ },
+ {
+  "name": "R14_N13_reason_placeholder_check_off",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.4,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/news_validate_feed.py"
+ },
+ {
+  "name": "R14_N14_broken_yaml_no_error",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 59.0,
+  "traceback": true,
+  "tail": "AssertionError: ('list', 0, b'')",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "R14_N15_nonmap_root_no_error",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 59.9,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'')",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "R14_N16_unknown_top_nowarn",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 54.9,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'')",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "R14_N17_adapter_not_normalized",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 54.9,
+  "traceback": true,
+  "tail": "AssertionError: b\"prep: \\xd0\\xba\\xd0\\xbe\\xd0\\xbd\\xd1\\x84\\xd1\\x96\\xd0\\xb3 \\xd0\\xbd\\xd0\\xb5\\xd0\\xb2\\xd0\\xb0\\xd0\\xbb\\xd1\\x96\\xd0\\xb4\\xd0\\xbd\\xd0\\xb8\\xd0\\xb9 \\xe2\\x80\\x94 `sources.adapter`: blogwatcher \\xd0\\xb0\\xd0\\xb1\\xd0\\xbe none (\\xd0\\xbe\\xd1\\x82\\xd1\\x80\\xd0\\xb8\\xd0\\xbc\\xd0\\xb0\\xd0\\xbd\\xd0\\xbe 'BlogW",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "R14_N18_unknown_nested_nowarn",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 48.8,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'')",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "R14_N19_quota_niche_min_loose",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 52.8,
+  "traceback": true,
+  "tail": "AssertionError: ('N19_quota_niche_min_loose', '`quotas.niche.min_slots`: 0 або 1 (отримано 2)', ['`quotas.niche`: min_slots=2 > max_slots=1 — гарантія більша за стелю, арифметика слотів невизначена'])",
+  "file": "scripts/news_validate_quotas.py"
+ },
+ {
+  "name": "R14_N20_quota_niche_max1_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 46.7,
+  "traceback": true,
+  "tail": "AssertionError: ('quotas.niche', {'pattern': ['реліз'], 'min_slots': 0, 'max_slots': 2, 'seen_key': 'seen_issue_ids'}, [])",
+  "file": "scripts/news_validate_quotas.py"
+ },
+ {
+  "name": "R14_N21_quota_min_gt_max_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 45.9,
+  "traceback": true,
+  "tail": "AssertionError: ('quotas.fx', {'pattern': ['курс'], 'min_slots': 3, 'max_slots': 2}, [])",
+  "file": "scripts/news_validate_quotas.py"
+ },
+ {
+  "name": "R14_N22_quota_min_gt_cap_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 45.9,
+  "traceback": true,
+  "tail": "AssertionError: ('N22_quota_min_gt_cap_dropped', '`quotas.fx.min_slots`: ≤ cap=15 (отримано 16)', ['`quotas.fx.max_slots`: ≤ cap=15 (отримано 16) — стеля квоти поза бюджетом дайджесту'])",
+  "file": "scripts/news_validate_quotas.py"
+ },
+ {
+  "name": "R14_N23_quota_max_gt_cap_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 39.1,
+  "traceback": true,
+  "tail": "AssertionError: ('quotas.fx', {'pattern': ['курс'], 'min_slots': 1, 'max_slots': 16}, [])",
+  "file": "scripts/news_validate_quotas.py"
+ },
+ {
+  "name": "R14_N24_delivery_tg_loose",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 39.8,
+  "traceback": true,
+  "tail": "AssertionError: ('delivery.target', 'telegram:abc', [])",
+  "file": "scripts/news_validate.py"
+ },
+ {
+  "name": "R14_N25_defaults_ignore_example",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 15.9,
+  "traceback": true,
+  "tail": "AssertionError: defaults_from_example must read EXAMPLE",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "R14_N26_sqlite_ro_raw_uri",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 51.8,
+  "traceback": true,
+  "tail": "AssertionError: (1, b'prep: \\xd0\\x9f\\xd0\\x9e\\xd0\\x9c\\xd0\\x98\\xd0\\x9b\\xd0\\x9a\\xd0\\x90 \\xd1\\x87\\xd0\\xb8\\xd1\\x82\\xd0\\xb0\\xd0\\xbd\\xd0\\xbd\\xd1\\x8f \\xd0\\x91\\xd0\\x94 blogwatcher (/var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmp12cciib9/e2e home/reader #1 %20.db): no such table: articles\\n', b'')",
+  "file": "scripts/news_util.py"
+ },
+ {
+  "name": "R14_N27_safe_stdio_noop",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 46.2,
+  "traceback": true,
+  "tail": "AssertionError: (1, b'Traceback (most recent call last):\\n  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_merge/w_r14_R14_N27_safe_stdio_noop/scripts/finish.py\", line 146, in <module>\\n    sys.exit(main())\\n             ^^^^^^\\n  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_merge/w_r14_R1",
+  "file": "scripts/news_util.py"
+ },
+ {
+  "name": "R14_N28_feeds_autosync_bool_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 38.3,
+  "traceback": true,
+  "tail": "AssertionError: ('feeds.auto_sync', 'true', [])",
+  "file": "scripts/news_validate_feed.py"
+ },
+ {
+  "name": "R14_N29_version_any",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 38.6,
+  "traceback": true,
+  "tail": "AssertionError: ('version', 2, [])",
+  "file": "scripts/news_validate.py"
+ },
+ {
+  "name": "R14_N30_labels_null_flag_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 38.7,
+  "traceback": true,
+  "tail": "AssertionError: ('labels', None, [])",
+  "file": "scripts/news_validate_feed.py"
+ }
+]

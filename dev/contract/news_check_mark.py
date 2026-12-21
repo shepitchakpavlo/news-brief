@@ -136,6 +136,15 @@ with tempfile.TemporaryDirectory() as _td:
     assert r.returncode == 1 and ids == ["1", "2", "3"], (r.returncode, ids, r.stderr)
     assert "read: 2 marked, 0 skipped" in r.stdout.decode("utf-8", "replace") and "1 failed" in r.stdout.decode("utf-8", "replace"), r.stdout
 
+    # reader DB unread re-check unavailable → marking skipped (archive kept, exit 0)
+    fx = _home(_td, "db_error")
+    _setin(fx, _ARTS)
+    os.remove(fx["db"])
+    r = _fin(fx)
+    assert r.returncode == 0 and not _loglines(fx), (r.returncode, r.stderr, _loglines(fx))
+    assert "не прочитати набір непрочитаних" in r.stderr.decode("utf-8", "replace"), r.stderr
+    assert [f for f in os.listdir(fx["cache"]) if f.endswith(".md")], "archive should still be written"
+
     # stale input → exit 3, no archive, nothing marked
     fx = _home(_td, "stale")
     old = (datetime.now(timezone.utc).replace(microsecond=0)
@@ -146,3 +155,53 @@ with tempfile.TemporaryDirectory() as _td:
     r = _fin(fx)
     assert r.returncode == 3 and not _loglines(fx), (r.returncode, r.stderr)
     assert not [f for f in os.listdir(fx["cache"]) if f.endswith(".md")]
+
+# regression: exact normalized-URL citation matching (near ids, prefixes, query/fragment, code)
+with tempfile.TemporaryDirectory() as _td:
+    # near-collision ids 12 vs 123: only the exact cited URL is marked
+    fx = _home(_td, "id_collision")
+    con = sqlite3.connect(fx["db"])
+    con.execute("INSERT INTO articles (id, url, is_read) VALUES (12,'https://a/12',0)")
+    con.execute("INSERT INTO articles (id, url, is_read) VALUES (123,'https://a/123',0)")
+    con.commit()
+    con.close()
+    _setin(fx, [{"id": 12, "url": "https://a/12"}, {"id": 123, "url": "https://a/123"}])
+    open(fx["md"], "w", encoding="utf-8").write("- item https://a/123\n")
+    r = _fin(fx)
+    assert r.returncode == 0, (r.returncode, r.stderr)
+    assert [ln.split(" read ")[-1] for ln in _loglines(fx)] == ["123"], _loglines(fx)
+
+    # prefix collision: citing https://a/12 does not cite https://a/123
+    fx = _home(_td, "prefix_collision")
+    con = sqlite3.connect(fx["db"])
+    con.execute("INSERT INTO articles (id, url, is_read) VALUES (12,'https://a/12',0)")
+    con.execute("INSERT INTO articles (id, url, is_read) VALUES (123,'https://a/123',0)")
+    con.commit()
+    con.close()
+    _setin(fx, [{"id": 12, "url": "https://a/12"}, {"id": 123, "url": "https://a/123"}])
+    open(fx["md"], "w", encoding="utf-8").write("- item https://a/12\n")
+    r = _fin(fx)
+    assert r.returncode == 0, (r.returncode, r.stderr)
+    assert [ln.split(" read ")[-1] for ln in _loglines(fx)] == ["12"], _loglines(fx)
+
+    # markdown link destination + trailing-slash normalization still cite the article
+    fx = _home(_td, "md_link")
+    _setin(fx, _ARTS)
+    open(fx["md"], "w", encoding="utf-8").write("- [x](https://a/1) and https://a/2/\n")
+    r = _fin(fx)
+    assert r.returncode == 0, (r.returncode, r.stderr)
+    assert [ln.split(" read ")[-1] for ln in _loglines(fx)] == ["1", "2"], _loglines(fx)
+
+    # query/fragment/embedded/code occurrences never cite the plain article URL
+    fx = _home(_td, "non_citations")
+    _setin(fx, _ARTS)
+    open(fx["md"], "w", encoding="utf-8").write(
+        "- https://a/1?utm=1\n"
+        "- https://a/1#sec\n"
+        "- https://evil/?u=https://a/1\n"
+        "- prefixhttps://a/1\n"
+        "- `https://a/1`\n"
+        "```\n- https://a/1\n```\n")
+    r = _fin(fx)
+    assert r.returncode == 0 and not _loglines(fx), (r.returncode, r.stderr, _loglines(fx))
+    assert "не цитує" in r.stderr.decode("utf-8", "replace"), r.stderr

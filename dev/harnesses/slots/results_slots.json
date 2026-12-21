@@ -1,0 +1,542 @@
+[
+ {
+  "name": "M01_quota_match_no_lowercase",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.1,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/slots_core.py"
+ },
+ {
+  "name": "M02_quota_match_drop_strip_empty",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 1.6,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/slots_core.py"
+ },
+ {
+  "name": "M03_quota_match_title_only",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.1,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/slots_core.py"
+ },
+ {
+  "name": "M04_flags_red_keeps_niche",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: ([{'id': 'r1', 'tier': 'red', 'title': 'major update', 'tags': ''}, {'id': 'r2', 'tier': 'red', 'title': 'release notes', 'tags': ''}, {'id': 'y1', 'tier': 'yellow', 'title': 'інше', 'tags': ''}], {'published': ['r1', 'r2', 'y1'], 'reds': ['r1', 'r2'], 'picks': ['y1'], 'cut': [], 'ev",
+  "file": "scripts/slots_core.py"
+ },
+ {
+  "name": "M05_flags_niche_without_config",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: {'published': ['n1', 'y1'], 'reds': [], 'picks': ['n1', 'y1'], 'cut': [], 'evicted': [], 'concession': None, 'concession_line': None, 'footer': {'X': 2, 'K': 3, 'Y': 10, 'Z': 3, 'Z_minus_X': 1, 'formula': 'відібрано 2 з 3 кластерів (зі 10 статей; релевантних кластерів 3; відсіяно 1)'",
+  "file": "scripts/slots_core.py"
+ },
+ {
+  "name": "M06_flags_tier_niche_even_unconfigured",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: {'published': ['n1', 'y1'], 'reds': [], 'picks': ['n1', 'y1'], 'cut': [], 'evicted': [], 'concession': None, 'concession_line': None, 'footer': {'X': 2, 'K': 3, 'Y': 10, 'Z': 3, 'Z_minus_X': 1, 'formula': 'відібрано 2 з 3 кластерів (зі 10 статей; релевантних кластерів 3; відсіяно 1)'",
+  "file": "scripts/slots_core.py"
+ },
+ {
+  "name": "M07_flags_explicit_quota_unfiltered",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 2.4,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/slots_core.py"
+ },
+ {
+  "name": "M08_weakest_rank_before_tier",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/slots_core.py"
+ },
+ {
+  "name": "M09_weakest_min_not_max",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/slots_core.py"
+ },
+ {
+  "name": "M10_weakest_rank_reversed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.4,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/slots_core.py"
+ },
+ {
+  "name": "M11_cap_zero_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 2.5,
+  "traceback": true,
+  "tail": "AssertionError: ('select accepted cap', 0)",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M12_ceiling_zero_rejected",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: select(security_ceiling=0) мусить прийматися (0 = жодного security-🔴): cap must be >= 1 and security_ceiling >= 0 (got 3/0)",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M13_fx_max_no_cap_clamp",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 2.5,
+  "traceback": true,
+  "tail": "AssertionError: {'published': ['r1', 'r2'], 'reds': ['r1', 'r2'], 'picks': [], 'cut': [], 'evicted': [], 'concession': {'key': 'cap_all_red'}, 'concession_line': 'квота FX/безпеки поступилася: cap повністю 🔴', 'footer': {'X': 2, 'K': 3, 'Y': 3, 'Z': 3, 'Z_minus_X': 1, 'formula': 'відібрано 2 з 3 кла",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M14_niche_max_default_zero",
+  "status": "SURVIVED",
+  "reason": "",
+  "rc": 0,
+  "secs": 85.7,
+  "traceback": false,
+  "tail": "",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M15_niche_min_default_one",
+  "status": "SURVIVED",
+  "reason": "",
+  "rc": 0,
+  "secs": 85.6,
+  "traceback": false,
+  "tail": "",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M16_fx_min_default_zero",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 49.5,
+  "traceback": true,
+  "tail": "AssertionError: {'runs': 5000, 'seed': 20261220, 'disagreements': 41, 'kinds': {'published_set': 30, 'published_order': 30, 'picks_set': 30, 'evicted_set': 25, 'counts': 30, 'concession': 17}, 'example': {'run': 185, 'diffs': ['published_set', 'published_order', 'picks_set', 'evicted_set', 'counts']",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M17_sec_min_default_zero",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 48.1,
+  "traceback": true,
+  "tail": "AssertionError: {'runs': 5000, 'seed': 20261220, 'disagreements': 36, 'kinds': {'concession': 23, 'published_set': 13, 'published_order': 13, 'picks_set': 13, 'evicted_set': 12, 'counts': 13}, 'example': {'run': 2, 'diffs': ['concession'], 'case': {'candidates': [{'id': 'c0', 'tier': 'red', 'title':",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M18_guard_off_by_one_short",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: ('інваріант порушено в plan()', ['duplicate_cut'], 15, 3, ['energy', 'kerch', 'sanctions', 'border', 'airalert', 'microsoft', 'openaccess', 'flights', 'starlink', 'donbas', 'transport', 'customs', 'nabu', 'oleina', 'oil', 'trade', 'storm', 'js', 'estonia', 'uforce', 'burnout', 'ai_ba",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M19_guard_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M20_sec_ceiling_off_by_one_short",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: ('інваріант порушено в plan()', ['security>ceiling'], 14, 0, ['energy', 'kerch', 'sanctions', 'border', 'airalert', 'microsoft', 'openaccess', 'flights', 'starlink', 'donbas', 'transport', 'customs', 'nabu', 'js', 'estonia', 'credit45', 'uforce', 'burnout', 'pope', 'crypto', 'gemini'",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M21_sec_ceiling_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.1,
+  "traceback": true,
+  "tail": "AssertionError: ('інваріант порушено в plan()', ['security>ceiling'], 15, 3, ['energy', 'kerch', 'sanctions', 'border', 'airalert', 'microsoft', 'openaccess', 'flights', 'starlink', 'donbas', 'transport', 'customs', 'nabu', 'oleina', 'oil', 'trade', 'storm', 'js', 'estonia', 'uforce', 'burnout', 'ai",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M22_fx_ceiling_off_by_one_long",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 23.2,
+  "traceback": true,
+  "tail": "AssertionError: {'runs': 5000, 'seed': 20261220, 'violating_cases': 533, 'kinds': {'fx>max_slots': 454, 'cap+1:fx>max_slots': 533, 'append:fx>max_slots': 454}, 'example': {'run': 3, 'violations': ['fx>max_slots', 'cap+1:fx>max_slots', 'append:fx>max_slots'], 'case': {'candidates': [{'id': 'c0', 'tie",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M23_fx_ceiling_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 22.9,
+  "traceback": true,
+  "tail": "AssertionError: {'runs': 5000, 'seed': 20261220, 'violating_cases': 533, 'kinds': {'fx>max_slots': 454, 'cap+1:fx>max_slots': 533, 'append:fx>max_slots': 454}, 'example': {'run': 3, 'violations': ['fx>max_slots', 'cap+1:fx>max_slots', 'append:fx>max_slots'], 'case': {'candidates': [{'id': 'c0', 'tie",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M24_refill_ceiling_off_by_one",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.1,
+  "traceback": true,
+  "tail": "AssertionError: ('інваріант порушено в plan()', ['security>ceiling'], 15, 3, ['energy', 'kerch', 'sanctions', 'border', 'airalert', 'microsoft', 'openaccess', 'flights', 'starlink', 'donbas', 'transport', 'customs', 'nabu', 'oleina', 'oil', 'trade', 'storm', 'js', 'estonia', 'uforce', 'burnout', 'ai",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M25_refill_checks_security_only",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: ('інваріант порушено в plan()', ['fx>max_slots'], 6, 3, ['border', 'aid8', 'credit45', 'fx_rates', 'uforce', 'langchain', 'gemini'])",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M26_refill_allows_cut_ids",
+  "status": "SURVIVED",
+  "reason": "",
+  "rc": 0,
+  "secs": 94.2,
+  "traceback": false,
+  "tail": "",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M27_refill_over_cap",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.1,
+  "traceback": true,
+  "tail": "AssertionError: ('інваріант порушено в plan()', ['published>cap'], 14, 3, ['energy', 'kerch', 'sanctions', 'border', 'airalert', 'microsoft', 'openaccess', 'flights', 'starlink', 'donbas', 'transport', 'customs', 'nabu', 'js', 'estonia', 'credit45', 'uforce', 'burnout', 'pope', 'crypto', 'gemini', '",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M28_refill_underfill",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: ('жертвою FX мав стати uforce', [])",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M29_fx_pool_drops_security_only",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: ('інваріант порушено в plan()', ['fx_min_slots'], 2, 3, ['border', 'estonia', 'credit45'])",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M30_fx_pool_precedence_swapped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 58.5,
+  "traceback": true,
+  "tail": "AssertionError: {'runs': 5000, 'seed': 20261220, 'disagreements': 5, 'kinds': {'published_set': 5, 'published_order': 5, 'picks_set': 5, 'evicted_set': 5, 'counts': 5}, 'example': {'run': 162, 'diffs': ['published_set', 'published_order', 'picks_set', 'evicted_set', 'counts'], 'case': {'candidates':",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M31_sec_pool_drops_niche",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.3,
+  "traceback": true,
+  "tail": "AssertionError: ([{'id': 'y1', 'tier': 'yellow', 'title': 'реліз', 'tags': ''}, {'id': 'y2', 'tier': 'yellow', 'title': 'звичайна', 'tags': ''}, {'id': 'y3', 'tier': 'yellow', 'title': 'обстріл реліз', 'tags': ''}], {'published': ['y1', 'y2'], 'reds': [], 'picks': ['y1', 'y2'], 'cut': [], 'evicted':",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M32_sec_pool_precedence_swapped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 1.3,
+  "traceback": true,
+  "tail": "AssertionError: {'published': ['y1', 's1', 's2'], 'reds': [], 'picks': ['y1', 's1', 's2'], 'cut': [], 'evicted': ['n1'], 'concession': None, 'concession_line': None, 'footer': {'X': 3, 'K': 4, 'Y': 10, 'Z': 4, 'Z_minus_X': 1, 'formula': 'відібрано 3 з 4 кластерів (зі 10 статей; релевантних кластерів",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M33_niche_pool_evicts_niche",
+  "status": "SURVIVED",
+  "reason": "",
+  "rc": 0,
+  "secs": 92.6,
+  "traceback": false,
+  "tail": "",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M34_caps_strict_lt",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.1,
+  "traceback": true,
+  "tail": "AssertionError: ('інваріант порушено в plan()', ['fx_min_slots'], 14, 3, ['energy', 'kerch', 'sanctions', 'border', 'airalert', 'microsoft', 'openaccess', 'flights', 'starlink', 'donbas', 'transport', 'customs', 'nabu', 'js', 'estonia', 'credit45', 'uforce', 'burnout', 'pope', 'crypto', 'gemini', 's",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M35_caps_no_victim_decrement",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.3,
+  "traceback": true,
+  "tail": "AssertionError: ([{'id': 'y1', 'tier': 'yellow', 'title': 'інше', 'tags': ''}, {'id': 'n1', 'tier': 'niche', 'title': 'реліз', 'tags': ''}, {'id': 'n2', 'tier': 'niche', 'title': 'реліз', 'tags': '', 'quota': ['fx']}], {'published': ['y1', 'n1'], 'reds': [], 'picks': ['y1', 'n1'], 'cut': [], 'evicte",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M36_caps_no_target_increment",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: ([{'id': 'r1', 'tier': 'red', 'title': 'обстріл', 'tags': ''}, {'id': 'y1', 'tier': 'yellow', 'title': 'інше', 'tags': ''}, {'id': 'y2', 'tier': 'yellow', 'title': 'курс обстріл', 'tags': ''}], {'published': ['r1', 'y1', 'y2'], 'reds': ['r1'], 'picks': ['y1', 'y2'], 'cut': [], 'evict",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M37_place_free_slot_off_by_one",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.1,
+  "traceback": true,
+  "tail": "AssertionError: ('інваріант порушено в plan()', ['published>cap'], 14, 3, ['energy', 'kerch', 'sanctions', 'border', 'airalert', 'microsoft', 'openaccess', 'flights', 'starlink', 'donbas', 'transport', 'customs', 'nabu', 'js', 'estonia', 'credit45', 'uforce', 'burnout', 'pope', 'crypto', 'gemini', '",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M38_place_free_slot_ignores_caps",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.3,
+  "traceback": true,
+  "tail": "AssertionError: ([{'id': 'r1', 'tier': 'red', 'title': 'обстріл', 'tags': ''}, {'id': 'y1', 'tier': 'yellow', 'title': 'інше', 'tags': ''}, {'id': 'y2', 'tier': 'yellow', 'title': 'курс обстріл', 'tags': ''}], {'published': ['r1', 'y1', 'y2'], 'reds': ['r1'], 'picks': ['y1', 'y2'], 'cut': [], 'evict",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M39_place_allows_same_quota_victim",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: {'published': ['y1', 'y3'], 'reds': [], 'picks': ['y1', 'y3'], 'cut': [], 'evicted': ['y2'], 'concession': None, 'concession_line': None, 'footer': {'X': 2, 'K': 3, 'Y': 10, 'Z': 3, 'Z_minus_X': 1, 'formula': 'відібрано 2 з 3 кластерів (зі 10 статей; релевантних кластерів 3; відсіяно",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M40_place_strongest_victim_first",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 1.6,
+  "traceback": true,
+  "tail": "AssertionError: {'published': ['c1', 'c2'], 'reds': [], 'picks': ['c1', 'c2'], 'cut': [], 'evicted': ['c0'], 'concession': None, 'concession_line': None, 'footer': {'X': 2, 'K': 3, 'Y': 3, 'Z': 3, 'Z_minus_X': 1, 'formula': 'відібрано 2 з 3 кластерів (зі 3 статей; релевантних кластерів 3; відсіяно 1",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M41_raise_quota_allows_cut",
+  "status": "SURVIVED",
+  "reason": "",
+  "rc": 0,
+  "secs": 91.8,
+  "traceback": false,
+  "tail": "",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M42_raise_quota_allows_evicted",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 2.7,
+  "traceback": true,
+  "tail": "AssertionError: {'published': ['c2', 'c1'], 'reds': [], 'picks': ['c2', 'c1'], 'cut': [], 'evicted': ['c1', 'c0'], 'concession': None, 'concession_line': None, 'footer': {'X': 2, 'K': 3, 'Y': 3, 'Z': 3, 'Z_minus_X': 1, 'formula': 'відібрано 2 з 3 кластерів (зі 3 статей; релевантних кластерів 3; відс",
+  "file": "scripts/slots_quota.py"
+ },
+ {
+  "name": "M44_fx_displaced_security_never",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.1,
+  "traceback": true,
+  "tail": "AssertionError: ('рядок 2 футера не виставлено після поступки безпеки', None)",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M45_cap_all_red_off_by_one_first",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 1.0,
+  "traceback": true,
+  "tail": "AssertionError: {'published': ['r1'], 'reds': ['r1'], 'picks': [], 'cut': [], 'evicted': [], 'concession': None, 'concession_line': None, 'footer': {'X': 1, 'K': 2, 'Y': 2, 'Z': 2, 'Z_minus_X': 1, 'formula': 'відібрано 1 з 2 кластерів (зі 2 статей; релевантних кластерів 2; відсіяно 1)'}, 'counts': {",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M46_cap_all_red_off_by_one_sec",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 53.1,
+  "traceback": true,
+  "tail": "AssertionError: {'runs': 5000, 'seed': 20261220, 'disagreements': 87, 'kinds': {'concession': 87}, 'example': {'run': 2, 'diffs': ['concession'], 'case': {'candidates': [{'id': 'c0', 'tier': 'red', 'title': 'обстріл інше', 'tags': 'курс ринок реліз', 'section': 'S', 'quota': ['fx']}, {'id': 'c1', 't",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M47_quota_cut_includes_fx_ceiling",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 48.4,
+  "traceback": true,
+  "tail": "AssertionError: {'runs': 5000, 'seed': 20261220, 'disagreements': 243, 'kinds': {'concession': 243}, 'example': {'run': 27, 'diffs': ['concession'], 'case': {'candidates': [{'id': 'c0', 'tier': 'red', 'title': 'реліз зарплат', 'tags': 'євро', 'section': 'S'}, {'id': 'c1', 'tier': 'red', 'title': 'об",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M48_reason_always_ceiling",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.1,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M49_concession_precedence_yield_first",
+  "status": "SURVIVED",
+  "reason": "",
+  "rc": 0,
+  "secs": 77.9,
+  "traceback": false,
+  "tail": "",
+  "file": "scripts/slots_select.py"
+ },
+ {
+  "name": "M50_counts_y_default_len",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.2,
+  "traceback": true,
+  "tail": "AssertionError: {'published': ['y0', 'y1'], 'reds': [], 'picks': ['y0', 'y1'], 'cut': [], 'evicted': [], 'concession': None, 'concession_line': None, 'footer': {'X': 2, 'K': 3, 'Y': 4, 'Z': 3, 'Z_minus_X': 1, 'formula': 'відібрано 2 з 3 кластерів (зі 4 статей; релевантних кластерів 3; відсіяно 1)'},",
+  "file": "scripts/slots_result.py"
+ },
+ {
+  "name": "M51_counts_k_ignores_given",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.3,
+  "traceback": true,
+  "tail": "AssertionError: {'published': ['y0', 'y1'], 'reds': [], 'picks': ['y0', 'y1'], 'cut': [], 'evicted': [], 'concession': None, 'concession_line': None, 'footer': {'X': 2, 'K': 5, 'Y': 5, 'Z': 5, 'Z_minus_X': 3, 'formula': 'відібрано 2 з 5 кластерів (зі 5 статей; релевантних кластерів 5; відсіяно 3)'},",
+  "file": "scripts/slots_result.py"
+ },
+ {
+  "name": "M52_footer_zmx_from_k",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 1.2,
+  "traceback": true,
+  "tail": "AssertionError: {'published': ['y0', 'y1'], 'reds': [], 'picks': ['y0', 'y1'], 'cut': [], 'evicted': [], 'concession': None, 'concession_line': None, 'footer': {'X': 2, 'K': 5, 'Y': 12, 'Z': 3, 'Z_minus_X': 3, 'formula': 'відібрано 2 з 5 кластерів (зі 12 статей; релевантних кластерів 3; відсіяно 3)'",
+  "file": "scripts/slots_result.py"
+ },
+ {
+  "name": "M53_footer_x_picks_only",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.1,
+  "traceback": true,
+  "tail": "AssertionError: ('інваріант порушено в plan()', ['X!=len(published)'], 14, 3, ['energy', 'kerch', 'sanctions', 'border', 'airalert', 'microsoft', 'openaccess', 'flights', 'starlink', 'donbas', 'transport', 'customs', 'nabu', 'js', 'estonia', 'credit45', 'uforce', 'burnout', 'pope', 'crypto', 'gemini",
+  "file": "scripts/slots_result.py"
+ },
+ {
+  "name": "M56_main_no_config_defaults_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.7,
+  "traceback": true,
+  "tail": "AssertionError: {'published': ['y0', 'y1', 'y2', 'y3', 'y4', 'y5', 'y6', 'y7', 'y8', 'y9', 'y10', 'y11', 'y12', 'y13', 'y14'], 'reds': [], 'picks': ['y0', 'y1', 'y2', 'y3', 'y4', 'y5', 'y6', 'y7', 'y8', 'y9', 'y10', 'y11', 'y12', 'y13', 'y14'], 'cut': [], 'evicted': [], 'concession': None, 'concessi",
+  "file": "scripts/slots.py"
+ },
+ {
+  "name": "M57_quota_type_validation_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 0.3,
+  "traceback": true,
+  "tail": "AssertionError: quota string accepted",
+  "file": "scripts/slots_select.py"
+ }
+]

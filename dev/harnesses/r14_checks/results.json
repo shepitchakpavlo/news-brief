@@ -1,0 +1,114 @@
+[
+ {
+  "rc": 1,
+  "secs": 2.5,
+  "tail": [
+   "  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_r14_checks/doc_cap_default/scripts/news_sim_check.py\", line 933, in <module>",
+   "    assert f\"`{_v}`\" in _rows.get(_k, \"\"), (\"setup §5 default vs news_config\", _k, _rows.get(_k))",
+   "AssertionError: ('setup §5 default vs news_config', 'cap', 'int ≥ 1 · `16`')"
+  ],
+  "name": "doc_cap_default",
+  "expect_fail": true,
+  "source": "references/setup.md"
+ },
+ {
+  "rc": 1,
+  "secs": 2.5,
+  "tail": [
+   "  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_r14_checks/doc_exit_code/scripts/news_sim_check.py\", line 948, in <module>",
+   "    assert _documented == set(_codes), (_cmd, _documented, sorted(_codes))",
+   "AssertionError: ('finish', {0, 1, 2, 4}, [0, 1, 2, 3])"
+  ],
+  "name": "doc_exit_code",
+  "expect_fail": true,
+  "source": "references/setup.md"
+ },
+ {
+  "rc": 1,
+  "secs": 0.1,
+  "tail": [
+   "  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_r14_checks/example_cap/scripts/news_sim_check.py\", line 64, in <module>",
+   "    assert _prep.DEFAULTS == _prep.defaults_from_example(), (",
+   "AssertionError: prep.DEFAULTS розійшлися з assets/config.example.yaml"
+  ],
+  "name": "example_cap",
+  "expect_fail": true,
+  "source": "assets/config.example.yaml"
+ },
+ {
+  "rc": 1,
+  "secs": 0.1,
+  "tail": [
+   "  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_r14_checks/embedded_defaults/scripts/news_sim_check.py\", line 64, in <module>",
+   "    assert _prep.DEFAULTS == _prep.defaults_from_example(), (",
+   "AssertionError: prep.DEFAULTS розійшлися з assets/config.example.yaml"
+  ],
+  "name": "embedded_defaults",
+  "expect_fail": true,
+  "source": "scripts/news_config.py"
+ },
+ {
+  "rc": 0,
+  "secs": 11.9,
+  "tail": [],
+  "name": "skill_phrase",
+  "expect_fail": true,
+  "source": "SKILL.md"
+ },
+ {
+  "rc": 1,
+  "secs": 2.4,
+  "tail": [
+   "  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_r14_checks/setup_cron_prompt/scripts/news_sim_check.py\", line 968, in <module>",
+   "    assert \"Достав локально\" not in _SETUP_MD",
+   "AssertionError"
+  ],
+  "name": "setup_cron_prompt",
+  "expect_fail": true,
+  "source": "references/setup.md"
+ },
+ {
+  "rc": 1,
+  "secs": 2.4,
+  "tail": [
+   "  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_r14_checks/schema_tier_enum/scripts/news_sim_check.py\", line 956, in <module>",
+   "    assert _sitem[\"properties\"][\"tier\"][\"enum\"] == list(sel.TIER_RANK), _sitem[\"properties\"][\"tier\"][\"enum\"]",
+   "AssertionError: ['red', 'niche', 'yellow', 'green', 'signal']"
+  ],
+  "name": "schema_tier_enum",
+  "expect_fail": true,
+  "source": "assets/slots-input.schema.json"
+ },
+ {
+  "rc": 1,
+  "secs": 2.6,
+  "tail": [
+   "  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_r14_checks/e2e_archive_empty/scripts/news_sim_check.py\", line 1010, in <module>",
+   "    assert open(os.path.join(_h, \"cache\", _mds[0]), \"rb\").read() == _text",
+   "AssertionError"
+  ],
+  "name": "e2e_archive_empty",
+  "expect_fail": true,
+  "source": "scripts/finish.py"
+ },
+ {
+  "rc": 0,
+  "secs": 11.6,
+  "tail": [],
+  "name": "e2e_readall_before_archive",
+  "expect_fail": true,
+  "source": "scripts/finish.py"
+ },
+ {
+  "rc": 1,
+  "secs": 2.7,
+  "tail": [
+   "  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_r14_checks/e2e_readall_before_archive_no_archive/scripts/news_sim_check.py\", line 1010, in <module>",
+   "    assert open(os.path.join(_h, \"cache\", _mds[0]), \"rb\").read() == _text",
+   "AssertionError"
+  ],
+  "name": "e2e_readall_before_archive_no_archive",
+  "expect_fail": true,
+  "source": "scripts/finish.py"
+ }
+]

@@ -1,0 +1,442 @@
+[
+ {
+  "name": "X01_mark_db_arg_suffix",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 4.3,
+  "traceback": true,
+  "tail": "AssertionError: (0, ['1', '2', '3'], b'')",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X02_mark_no_unread_skip",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.7,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'', ['--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmp0h_xv5m_/already_read/bw.db read 4'])",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X03_mark_skipped_zero",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.6,
+  "traceback": true,
+  "tail": "AssertionError: b'\\xd0\\xb0\\xd1\\x80\\xd1\\x85\\xd1\\x96\\xd0\\xb2: /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmp4n3v6rpu/already_read/cache/2026-12-21.md (19 \\xd1\\x81\\xd0\\xb8\\xd0\\xbc\\xd0\\xb2.)\\nread: 0 marked, 0 skipped (already read or gone), 0 failed\\n'",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X04_mark_marked_not_counted",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 2.9,
+  "traceback": true,
+  "tail": "AssertionError: b'\\xd0\\xb0\\xd1\\x80\\xd1\\x85\\xd1\\x96\\xd0\\xb2: /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpqjn6n7fy/cited_one/cache/2026-12-21.md (19 \\xd1\\x81\\xd0\\xb8\\xd0\\xbc\\xd0\\xb2.)\\nread: 0 marked, 0 skipped (already read or gone), 0 failed\\n'",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X05_mark_abort_on_fail",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.8,
+  "traceback": true,
+  "tail": "AssertionError: (1, ['1', '2'], b'')",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X06_mark_return_zero",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 4.0,
+  "traceback": true,
+  "tail": "AssertionError: (0, ['1', '2', '3'], b'finish: read 2 failed (exit 1)\\n')",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X07_mark_return_one_on_marked",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.1,
+  "traceback": true,
+  "tail": "AssertionError: (1, b'')",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X08_mark_no_urls_check",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 56.5,
+  "traceback": true,
+  "tail": "AssertionError: b'read \\xd0\\xbf\\xd1\\x80\\xd0\\xbe\\xd0\\xbf\\xd1\\x83\\xd1\\x89\\xd0\\xb5\\xd0\\xbd\\xd0\\xbe: \\xd0\\xb0\\xd1\\x80\\xd1\\x85\\xd1\\x96\\xd0\\xb2 \\xd0\\xbd\\xd0\\xb5 \\xd1\\x86\\xd0\\xb8\\xd1\\x82\\xd1\\x83\\xd1\\x94 \\xd0\\xb6\\xd0\\xbe\\xd0\\xb4\\xd0\\xbd\\xd0\\xbe\\xd0\\xb3\\xd0\\xbe URL \\xd1\\x81\\xd1\\x82\\xd0\\xb0\\xd1\\x82\\xd1\\x82\\xd",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X09_mark_urls_includes_empty",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 57.7,
+  "traceback": true,
+  "tail": "AssertionError: b'read \\xd0\\xbf\\xd1\\x80\\xd0\\xbe\\xd0\\xbf\\xd1\\x83\\xd1\\x89\\xd0\\xb5\\xd0\\xbd\\xd0\\xbe: \\xd0\\xb0\\xd1\\x80\\xd1\\x85\\xd1\\x96\\xd0\\xb2 \\xd0\\xbd\\xd0\\xb5 \\xd1\\x86\\xd0\\xb8\\xd1\\x82\\xd1\\x83\\xd1\\x94 \\xd0\\xb6\\xd0\\xbe\\xd0\\xb4\\xd0\\xbd\\xd0\\xbe\\xd0\\xb3\\xd0\\xbe URL \\xd1\\x81\\xd1\\x82\\xd0\\xb0\\xd1\\x82\\xd1\\x82\\xd",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X10_mark_citation_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 2.1,
+  "traceback": true,
+  "tail": "AssertionError: ['--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmplbuvg56_/cited_one/bw.db read 1', '--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmplbuvg56_/cited_one/bw.db read 2', '--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmplbuvg56_/cited_one/bw.db read 3']",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X11_mark_ids_reversed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 2.2,
+  "traceback": true,
+  "tail": "AssertionError: ['--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpis5ualfj/cited_two/bw.db read 2', '--db /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpis5ualfj/cited_two/bw.db read 1']",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X12_mark_bw_fixed_name",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 1.6,
+  "traceback": true,
+  "tail": "AssertionError: (1, b'finish: read 1 failed (exit 1) \\xc2\\xb7 WHERE last_scanned IS NOT NULL;\\n')",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X13_mark_unread_predicate_inverted",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 1.6,
+  "traceback": true,
+  "tail": "AssertionError: []",
+  "file": "scripts/finish_mark.py"
+ },
+ {
+  "name": "X14_finish_whitespace_digest_allowed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 61.3,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'read \\xd0\\xbf\\xd1\\x80\\xd0\\xbe\\xd0\\xbf\\xd1\\x83\\xd1\\x89\\xd0\\xb5\\xd0\\xbd\\xd0\\xbe: \\xd0\\xb0\\xd0\\xb4\\xd0\\xb0\\xd0\\xbf\\xd1\\x82\\xd0\\xb5\\xd1\\x80 `none` \\xe2\\x80\\x94 \\xd0\\xbd\\xd0\\xb5 blogwatcher; \\xd1\\x87\\xd0\\xb5\\xd1\\x80\\xd0\\xb3\\xd0\\xb0 \\xd1\\x87\\xd0\\xb8\\xd1\\x82\\xd0\\xb0\\xd1\\x87\\xd0\\xb0 \\x",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "X15_finish_date_check_removed",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.1,
+  "traceback": true,
+  "tail": "AssertionError: ('../../evil', 0, 'read пропущено: адаптер `none` — не blogwatcher; черга читача цим прогоном не керується\\n')",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "X16_finish_date_explicit_always",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 58.6,
+  "traceback": true,
+  "tail": "AssertionError: (3, b'finish: \\xd0\\xbd\\xd0\\xb5\\xd0\\xbc\\xd0\\xb0\\xd1\\x94 \\xd0\\xb2\\xd1\\x85\\xd0\\xbe\\xd0\\xb4\\xd1\\x83 input_2026-12-21.json (\\xd1\\x83 cache \\xd1\\x94 input_2026-12-20.json) \\xe2\\x80\\x94 \\xd0\\xbf\\xd0\\xb5\\xd1\\x80\\xd0\\xb5\\xd0\\xb7\\xd0\\xb0\\xd0\\xbf\\xd1\\x83\\xd1\\x81\\xd1\\x82\\xd0\\xb8 prep.py \\xd0\\xbd",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "X17_finish_archive_two_names_only",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 64.7,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "X18_finish_print_config_broken_rc0",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 5.3,
+  "traceback": true,
+  "tail": "AssertionError: ('finish', 0, 'finish: конфіг невалідний — PyYAML (модуль `yaml`) не встановлено для інтерпретатора /Users/pshepitchak/.hermes/hermes-agent/venv/bin/python3 — встанови: /Users/pshepitchak/.hermes/hermes-agent/venv/bin/python3 -m pip install pyyaml (або запускай скіл інтерпретатором, ",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "X19_finish_archive_fail_rc0",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 65.7,
+  "traceback": true,
+  "tail": "AssertionError: (0, b\"finish: \\xd0\\xb0\\xd1\\x80\\xd1\\x85\\xd1\\x96\\xd0\\xb2 \\xd0\\xbd\\xd0\\xb5 \\xd0\\xb7\\xd0\\xb0\\xd0\\xbf\\xd0\\xb8\\xd1\\x81\\xd0\\xb0\\xd0\\xbd\\xd0\\xbe (/var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpgwxx1ys_/order/cache): [Errno 13] Permission denied: '/var/folders/b_/mr04l4_j0g53ymr8g19lmw2h",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "X20_finish_no_read_all_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 2.9,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'')",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "X21_finish_mark_explicit_forced",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 2.7,
+  "traceback": true,
+  "tail": "AssertionError: b''",
+  "file": "scripts/finish.py"
+ },
+ {
+  "name": "X22_life_naive_tz_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 69.7,
+  "traceback": true,
+  "tail": "AssertionError: (1, b'Traceback (most recent call last):\\n  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_m2/w_X22_life_naive_tz_dropped/scripts/finish.py\", line 146, in <module>\\n    sys.exit(main())\\n             ^^^^^^\\n  File \"/Users/pshepitchak/.hermes/cache/scratch/mut_m2/w_X22_life_naive",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "X23_life_consumed_check_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 67.0,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'')",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "X24_life_latest_eq_today",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 64.1,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "X25_life_dayarg_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 63.8,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'read \\xd0\\xbf\\xd1\\x80\\xd0\\xbe\\xd0\\xbf\\xd1\\x83\\xd1\\x89\\xd0\\xb5\\xd0\\xbd\\xd0\\xbe: \\xd0\\xbd\\xd0\\xb5 \\xd0\\xbf\\xd1\\x80\\xd0\\xbe\\xd1\\x87\\xd0\\xb8\\xd1\\x82\\xd0\\xb0\\xd1\\x82\\xd0\\xb8 \\xd0\\xbd\\xd0\\xb0\\xd0\\xb1\\xd1\\x96\\xd1\\x80 \\xd0\\xbd\\xd0\\xb5\\xd0\\xbf\\xd1\\x80\\xd0\\xbe\\xd1\\x87\\xd0\\xb8\\xd1\\x82\\xd0",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "X26_life_mode_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 60.9,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "X27_life_missing_cfg_explicit_true",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 61.0,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'')",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "X28_life_validate_errs_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 45.5,
+  "traceback": true,
+  "tail": "AssertionError",
+  "file": "scripts/finish_life.py"
+ },
+ {
+  "name": "X29_cfg_home_env_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 1.9,
+  "traceback": true,
+  "tail": "AssertionError: []",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "X30_cfg_home_override_ignored",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.3,
+  "traceback": true,
+  "tail": "prep: нічого не прочитано, стан не змінено. Для тестів — --force-defaults",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "X31_cfg_home_default_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 55.3,
+  "traceback": true,
+  "tail": "AssertionError: (2, 'prep: конфіг config.yaml відсутній — потрібен init: створи config.yaml з assets/config.example.yaml (references/setup.md §4).\\nprep: нічого не прочитано, стан не змінено. Для тестів — --force-defaults\\n')",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "X32_cfg_explicit_always_true",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 2.7,
+  "traceback": true,
+  "tail": "AssertionError: b''",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "X33_cfg_explicit_always_false",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 1.6,
+  "traceback": true,
+  "tail": "AssertionError: []",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "X34_cfg_comment_only_error",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 52.8,
+  "traceback": true,
+  "tail": "AssertionError: (2, b'feeds: \\xd0\\xba\\xd0\\xbe\\xd0\\xbd\\xd1\\x84\\xd1\\x96\\xd0\\xb3 \\xd0\\xbd\\xd0\\xb5\\xd0\\xb2\\xd0\\xb0\\xd0\\xbb\\xd1\\x96\\xd0\\xb4\\xd0\\xbd\\xd0\\xb8\\xd0\\xb9 \\xe2\\x80\\x94 config.yaml \\xe2\\x80\\x94 \\xd0\\xbd\\xd0\\xb5 \\xd0\\xbc\\xd0\\xb0\\xd0\\xbf\\xd0\\xb0 (\\xd0\\xbe\\xd1\\x82\\xd1\\x80\\xd0\\xb8\\xd0\\xbc\\xd0\\xb0\\xd0",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "X35_cfg_missing_file_error",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 53.5,
+  "traceback": true,
+  "tail": "AssertionError: (2, b'feeds: \\xd0\\xba\\xd0\\xbe\\xd0\\xbd\\xd1\\x84\\xd1\\x96\\xd0\\xb3 \\xd0\\xbd\\xd0\\xb5\\xd0\\xb2\\xd0\\xb0\\xd0\\xbb\\xd1\\x96\\xd0\\xb4\\xd0\\xbd\\xd0\\xb8\\xd0\\xb9 \\xe2\\x80\\x94 missing config.yaml\\n', b'')",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "X36_cfg_resolve_nonmap_defaults",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 58.2,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'')",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "X37_cfg_valid_day_iso_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 3.8,
+  "traceback": true,
+  "tail": "AssertionError: ('2026-99-99', 0, 'prep: адаптер `none` — статті з БД не читаються (вхід збирається вручну: RSS/посилання)\\nprep: warning — профіль: /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmpgdhmr1he/prep_home/interests.md відсутній — digest будується без нього (запусти init або створи фай",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "X38_cfg_yaml_missing_silent",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 5.0,
+  "traceback": true,
+  "tail": "AssertionError: ('prep', 0, 'prep: warning — `feeds.feeds` порожній: читач не має жодної стрічки, digest буде порожній (додай фіди, references/setup.md §12)\\nprep: warning — `sources` не задано: читатиметься дефолтна БД /Users/pshepitchak/.blogwatcher-cli/blogwatcher-cli.db. Якщо це не твій читач — ",
+  "file": "scripts/news_config.py"
+ },
+ {
+  "name": "X39_digest_lifecycle_read_all",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 54.6,
+  "traceback": true,
+  "tail": "AssertionError: ('prep', 'select', 'DELIVER', 'finish:read-all', 'STATE:cache/state.json')",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "X40_digest_select_exitcode_3",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 60.4,
+  "traceback": true,
+  "tail": "AssertionError: ('select', {0, 2}, [0, 3])",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "X41_digest_safe_stdio_dropped",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 59.7,
+  "traceback": true,
+  "tail": "AssertionError: (1, b'')",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "X42_digest_finish_maps_prep",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 60.8,
+  "traceback": true,
+  "tail": "AssertionError: (2, b'usage: digest.py [-h] [--home HOME] [--date DATE] [--no-scan] [--print-config]\\n                 [--force-defaults]\\ndigest.py: error: unrecognized arguments: --file /var/folders/b_/mr04l4_j0g53ymr8g19lmw2h0000gn/T/tmp67rd2ml7/digest_fin_stale/digest.md\\n')",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "X43_digest_bogus_cmd_rc0",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 55.9,
+  "traceback": true,
+  "tail": "AssertionError: (0, b'digest: \\xd0\\xbf\\xd1\\x96\\xd0\\xb4\\xd0\\xba\\xd0\\xbe\\xd0\\xbc\\xd0\\xb0\\xd0\\xbd\\xd0\\xb4\\xd0\\xb0 \\xd0\\xbe\\xd0\\xb4\\xd0\\xbd\\xd0\\xb0 \\xd0\\xb7 prep | select | finish\\n  digest.py prep ...   \\xe2\\x86\\x92 cache/input_<date>.json\\n  digest.py select ... \\xe2\\x86\\x92 published / cut / concessi",
+  "file": "scripts/digest.py"
+ },
+ {
+  "name": "X44_digest_finish3_desc_read_all",
+  "status": "KILLED",
+  "reason": "assert",
+  "rc": 1,
+  "secs": 58.1,
+  "traceback": true,
+  "tail": "AssertionError: {'prep': {0: 'ok', 1: 'db read failed', 2: 'usage/config/input exists'}, 'select': {0: 'ok', 2: 'bad input/config'}, 'finish': {0: 'archived (per-id read done or skipped with reason)', 1: 'bw missing/read failed', 2: 'usage/config/empty', 3: 'read-all'}}",
+  "file": "scripts/digest.py"
+ }
+]

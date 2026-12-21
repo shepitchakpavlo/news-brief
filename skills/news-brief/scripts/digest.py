@@ -10,7 +10,7 @@ Lifecycle (agent-owned steps in capitals): prep → select → DELIVER → finis
 finish.py refuses stale/invalid input with exit 3 and never marks anything read without a
 confirmed cited-id set; there is no bulk queue-wide read.
 
-Exit codes are defined here once and checked against references/setup.md §6 by the
+Exit codes are defined here once and checked against references/setup-ops.md §6 by the
 contract suite (`news_sim_check.py` docs-vs-code test).
 """
 from __future__ import annotations

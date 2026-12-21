@@ -1,6 +1,6 @@
 # news-brief: робочий конфіг. Скопіюй у $NEWS_DIGEST_HOME/config.yaml і прав під себе.
 # Відсутній ключ → дефолт нижче. Невідомий ключ → warning у stderr, не помилка.
-# Семантика й валідація ключів — references/setup.md §5 (валідатор: scripts/news_config.py validate()).
+# Семантика й валідація ключів — references/setup-config.md §5 (валідатор: scripts/news_config.py validate()).
 # Арифметика відбору (слоти, квоти, стелі, концесії, футер) — scripts/slots.py,
 # контракт — scripts/news_sim_check.py.
 
@@ -43,7 +43,7 @@ delivery:
   target: local           # local | origin | bot-chat | telegram:<id>  (id може бути від'ємним)
 
 # Усі видимі рядки; читає агент (і slots.py для футера/концесії).
-# language лише вибирає набір (uk тут, en — references/setup.md §5); інша мова → впиши свої рядки.
+# language лише вибирає набір (uk тут, en — references/setup-config.md §5); інша мова → впиши свої рядки.
 labels:
   no_items: "немає"
   fact: "Факт:"

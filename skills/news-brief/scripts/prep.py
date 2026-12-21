@@ -64,7 +64,7 @@ def main(argv=None) -> int:
     if errs:
         for m in errs:
             print(f"prep: конфіг невалідний — {m}", file=sys.stderr)
-        print("prep: виправ config.yaml (references/setup.md §5); нічого не прочитано, "
+        print("prep: виправ config.yaml (references/setup-config.md §5); нічого не прочитано, "
               "стан не змінено", file=sys.stderr)
         return 2
     src = cfg["sources"]
@@ -73,7 +73,7 @@ def main(argv=None) -> int:
     adapter = str(src.get("adapter") or "blogwatcher").lower()
     if adapter == "blogwatcher" and not (cfg.get("feeds") or {}).get("feeds"):
         print("prep: warning — `feeds.feeds` порожній: читач не має жодної стрічки, "
-              "digest буде порожній (додай фіди, references/setup.md §12)", file=sys.stderr)
+              "digest буде порожній (додай фіди, references/setup-details.md §12)", file=sys.stderr)
     out_dir = home / "cache"
     # resolve the reader only when it really is the source: with adapter none the path is
     # not needed and must not leak into the payload/output; binary is validated as executable.
@@ -99,7 +99,7 @@ def main(argv=None) -> int:
         # read check match a different set than the delivered brief.
         print(f"prep: {out} уже існує — не перезаписую (щоб read не з'їв статті, яких "
               f"немає в доставленому дайджесті); прибери старий вхід або передай інший "
-              f"--date (references/setup.md §6)", file=sys.stderr)
+              f"--date (references/setup-ops.md §6)", file=sys.stderr)
         return 2
     adapter_explicit = bool(cfg.pop("_adapter_explicit", False))
     scan_note = scan_step(args, adapter, adapter_explicit, bw, db, home, cfg)
@@ -107,7 +107,7 @@ def main(argv=None) -> int:
     articles = []
     if adapter == "blogwatcher" and not adapter_explicit:
         print(f"prep: warning — `sources` не задано, тому читається дефолтна БД {db}. "
-              f"Якщо це не твій читач — впиши `sources.adapter: none` (references/setup.md §5)",
+              f"Якщо це не твій читач — впиши `sources.adapter: none` (references/setup-config.md §5)",
               file=sys.stderr)
     if adapter == "blogwatcher":
         try:

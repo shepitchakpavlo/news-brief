@@ -1,6 +1,6 @@
 # Config Resolution
 
-Owner: `scripts/news_config.py` (`DEFAULTS` = `assets/config.example.yaml`, `validate()` = canonical error list; `prep.validate` is a re-export). Full key table, types and defaults: `references/setup.md §5`. `prep.py`, `slots.py`, `finish.py`, `feeds.py` and `digest.py` all go through this one loader/validator — no script re-declares a default or re-parses `config.yaml` on its own.
+Owner: `scripts/news_config.py` (`DEFAULTS` = `assets/config.example.yaml`, `validate()` = canonical error list; `prep.validate` is a re-export). Full key table, types and defaults: `references/setup-config.md §5`. `prep.py`, `slots.py`, `finish.py`, `feeds.py` and `digest.py` all go through this one loader/validator — no script re-declares a default or re-parses `config.yaml` on its own.
 
 ## Precedence of judgment rules (agent, not scripts)
 

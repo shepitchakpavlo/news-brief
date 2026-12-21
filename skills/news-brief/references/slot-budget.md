@@ -1,6 +1,6 @@
 # Slot Budget
 
-**Single owner of the policy: `scripts/slots.py`** (`slots_core.py`, `slots_select.py`, `slots_quota.py`, `slots_result.py`). The contract test `scripts/news_sim_check.py` asserts the rules below through the executable implementation plus seeded fuzz and a differential check against an independent reference. This file describes the contract; the arithmetic lives only in code.
+**Single owner of the policy: `scripts/slots.py`** (`slots_core.py`, `slots_select.py`, `slots_quota.py`, `slots_result.py`). The published compact self-check `scripts/news_sim_check.py` asserts core scenarios and invariants through the executable implementation; the full seeded fuzz and differential suite lives in the repo's dev tooling (not bundled). This file describes the contract; the arithmetic lives only in code.
 
 ## Input / output
 
@@ -31,7 +31,7 @@ Output: `published`, `reds`, `picks`, `cut`, `evicted`, `concession` (`{key, rea
 - A 🔴 is cut only by, in this order: (a) cap guard (`#🔴 > cap`), (b) security ceiling, (c) FX ceiling. Cut clusters never return via refill; an evicted cluster never returns in the same run. Refill honours all three ceilings and moves to the next eligible non-🔴 item. Ceilings skip a candidate rather than exceed themselves (a guarantee does too, even when the candidate belongs to several quotas); the FX ceiling is never a concession.
 - Guarantee victim pools, in priority order: FX may evict ordinary (no-quota) picks, then niche-flagged non-FX picks (including security+niche), then security-only picks; security may evict ordinary, then niche-only picks (non-FX, non-security); niche may evict ordinary picks only. Within a pool the weakest victim goes first: weakest tier (green → signal → yellow → niche), then lowest rank; 🔴 and same-quota picks are never victims.
 - Concession line: exactly one, rendered from `labels.footer.*`; precedence `quota_cluster_cut` (cap-guard or security-ceiling reason) > `fx_took_last_slot` > `cap_all_red`. Nothing conceded → no line. `fx_took_last_slot` / `cap_all_red` require a contested slot; `fx_took_last_slot` requires FX as the actual blocker; `cap_all_red` covers an unmet FX or security guarantee on an all-🔴 digest (no picks); a niche-only miss never yields a line; other hard caps are not concessions.
-- **Invariants** (asserted in `scripts/news_sim_check.py`, incl. fuzz + diff): `X ≤ Z ≤ K ≤ Y`, `dropped = Z − X`, `X ≤ cap`; `published = reds + picks`, no duplicates; no cut/evicted id is published; `counts.security ≤ security_ceiling`, `counts.fx ≤ quotas.fx.max_slots`, `counts.niche ≤ max_slots`; every quota with a surviving candidate holds ≥ `min_slots` (no avoidable miss); at most one concession line; full formula placeholders are exactly `{X}`, `{K}`, `{Y}`, `{Z}`, `{Z_minus_X}`.
+- **Invariants** (asserted in `scripts/news_sim_check.py` and in the dev fuzz/diff suite): `X ≤ Z ≤ K ≤ Y`, `dropped = Z − X`, `X ≤ cap`; `published = reds + picks`, no duplicates; no cut/evicted id is published; `counts.security ≤ security_ceiling`, `counts.fx ≤ quotas.fx.max_slots`, `counts.niche ≤ max_slots`; every quota with a surviving candidate holds ≥ `min_slots` (no avoidable miss); at most one concession line; full formula placeholders are exactly `{X}`, `{K}`, `{Y}`, `{Z}`, `{Z_minus_X}`.
 
 ## Placement
 

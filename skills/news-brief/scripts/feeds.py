@@ -91,7 +91,7 @@ def main(argv=None) -> int:
                 print("feeds: у config.yaml немає блоку `feeds.feeds` — нічого синхронізувати")
             elif raw_feeds.get("feeds") == []:
                 print("feeds: `feeds.feeds` порожній — жодного фіда; додай {name, url, topic} "
-                      "(references/setup.md §12)")
+                      "(references/setup-details.md §12)")
             else:
                 print("feeds: `feeds.feeds` без валідних записів {name, url} — нічого синхронізувати")
         for w in want:
