@@ -96,6 +96,9 @@ import news_check_r14c  # noqa: E402,F401
 import news_check_r14d  # noqa: E402,F401
 import news_check_cli_err  # noqa: E402,F401
 import news_check_m2  # noqa: E402,F401
+import news_check_m3a  # noqa: E402,F401
+import news_check_m3b  # noqa: E402,F401
+import news_check_m3c  # noqa: E402,F401
 import news_check_e2e  # noqa: E402,F401
 import news_check_docs  # noqa: E402,F401
 import news_check_report  # noqa: E402,F401

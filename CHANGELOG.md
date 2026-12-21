@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.9.3 — 2026-12-21
+
+Round-M3 gap closure (tests and docs only; no product behavior change):
+- Added contract modules `scripts/news_check_m3a.py`, `news_check_m3b.py`, `news_check_m3c.py` (wired into `news_sim_check.py`, listed in `SKILL.md`): prep preflight/scan/sync/warnings/input (P02/P05/P06/P08/S01–S05/W01/W03/W04/I03/I04/I06), feeds list/sync/auto_sync/reader_bin (F04/F05/C01–C05/C07–C13/R01/R03/R04/R05), finish_life edges, niche seed, schema-vs-code drift and digest stdio (L02–L04/N03/J04/J07/J08/X41). `feeds.py selftest` surface covered.
+- X41 (`digest.py` own `safe_stdio()`) is **not equivalent**: with `PYTHONIOENCODING=ascii` and a closed stderr fd, the original prints the usage line and exits 2 while the mutant exits 1 with empty stdout; the new scenario test kills it. Supersedes the 3.9.2 note.
+- M3 harness 63 mutants: 63 killed, 0 survived (was 23/63); M2 harness 44/44; old harnesses 48/54 (6 proven-equivalent) and 55/55; suite runtime under 120 s on both interpreters.
+- Intentional deltas vs published 3.7.2 (policy hardening of the merged redesign, verified against `main`; not regressions):
+  1. `finish.py` marks nothing without an explicit `sources.adapter: blogwatcher` (base marked on the default adapter).
+  2. `prep.py` uses `LEFT JOIN blogs`, so orphan articles (`blog_id NULL`) are included with `blog: ""`, matching finish's unread predicate (base's inner join dropped them).
+  3. An explicit `--date` whose `input_<date>.json` is missing while other inputs exist exits 3 with no archive (base archived with rc0).
+  4. Same-second archive name collision writes `<date>-<HHMMSS>-1.md` instead of overwriting the stamped file (base overwrote it).
+  5. A repeated `prep.py` for a date with an existing `cache/input_<date>.json` exits 2 instead of overwriting it (base overwrote with rc0).
+
 ## 3.9.2 — 2026-12-21
 
 Round-M2 gap closure (tests only; no product behavior change):
