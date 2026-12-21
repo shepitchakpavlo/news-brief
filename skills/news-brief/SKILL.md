@@ -1,7 +1,7 @@
 ---
 name: news-brief
 description: 'Use for news briefs: read, filter, tune; marks cited items read.'
-version: 3.9.3
+version: 3.9.4
 author: Hermes
 license: MIT
 allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"
@@ -61,7 +61,7 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 - `scripts/news_sim_lib.py`, `news_sim_items_factory.py`, `news_sim_items1.py`, `news_sim_items2.py`, `news_sim_items3.py`, `news_sim_items4.py` — synthetic article set.
 - `scripts/news_fuzz_check.py`, `news_fuzz_props.py`, `news_fuzz_gen.py` — seeded invariant fuzz.
 - `scripts/news_diff_check.py`, `news_diff_ref.py`, `news_diff_flags.py`, `news_diff_gen.py` — differential check vs independent reference.
-- `scripts/news_sim_check.py`, `news_check_cfg.py`, `news_check_base.py`, `news_check_emit.py`, `news_check_util.py`, `news_check_scen.py`, `news_check_cli.py`, `news_check_reg9.py`, `news_check_reg10.py`, `news_check_reg11.py`, `news_check_selguard.py`, `news_check_mark.py`, `news_check_date.py`, `news_check_noyaml.py`, `news_check_fuzz.py`, `news_check_r14a.py`, `news_check_r14b.py`, `news_check_r14c.py`, `news_check_r14d.py`, `news_check_cli_err.py`, `news_check_m2.py`, `news_check_m3a.py`, `news_check_m3b.py`, `news_check_m3c.py`, `news_check_e2e.py`, `news_check_docs.py`, `news_check_report.py` — contract-suite modules imported by `news_sim_check.py`.
+- `scripts/news_sim_check.py`, `news_check_cfg.py`, `news_check_base.py`, `news_check_emit.py`, `news_check_util.py`, `news_check_scen.py`, `news_check_cli.py`, `news_check_reg9.py`, `news_check_reg10.py`, `news_check_reg11.py`, `news_check_selguard.py`, `news_check_mark.py`, `news_check_date.py`, `news_check_noyaml.py`, `news_check_fuzz.py`, `news_check_r14a.py`, `news_check_r14b.py`, `news_check_r14c.py`, `news_check_r14d.py`, `news_check_cli_err.py`, `news_check_m2.py`, `news_check_m3a.py`, `news_check_m3b.py`, `news_check_m3c.py`, `news_check_m4_prep.py`, `news_check_m4_cfg.py`, `news_check_m4_finish.py`, `news_check_m4_feeds.py`, `news_check_m4_slots.py`, `news_check_e2e.py`, `news_check_docs.py`, `news_check_report.py` — contract-suite modules imported by `news_sim_check.py`.
 
 ## Permissions and side effects
 

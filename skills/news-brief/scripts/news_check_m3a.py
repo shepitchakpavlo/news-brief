@@ -9,7 +9,7 @@ from pathlib import Path
 
 import news_config as _ncfg
 import prep_input
-from news_check_util import _r13_home, _r13_run
+from news_check_util import _jout, _r13_home, _r13_run
 from reader_env import env_map
 
 _DAY = "2026-12-21"
@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as _td:
     _r = _r13_run("prep.py", ["--force-defaults", "--print-config"],
                   home=os.path.join(_td, "empty2"), env_extra={"PATH": "/usr/bin:/bin"})
     assert _r.returncode == 0, (_r.returncode, _r.stderr)
-    _d = json.loads(_r.stdout)
+    _d = _jout(_r.stdout)
     assert _d["cap"] == 15 and "sources" in _d, _r.stdout[:200]
 
 # P05 + P06: implicit adapter still reads the configured DB; service keys never in payload
@@ -173,6 +173,6 @@ with tempfile.TemporaryDirectory() as _td:
         "bw_db": os.path.join(_td, "x.db")}}), profiles=False)
     _r = _r13_run("prep.py", ["--no-scan", "--print-config"], home=_h)
     assert _r.returncode == 0, (_r.returncode, _r.stderr)
-    _d = json.loads(_r.stdout)
+    _d = _jout(_r.stdout)
     assert _d["_resolved"]["adapter_explicit"] is True, _d["_resolved"]
     assert "не задано".encode() not in _r.stderr, _r.stderr

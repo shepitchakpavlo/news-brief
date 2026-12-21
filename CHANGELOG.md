@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.9.4 — 2026-12-21
+
+Round-M4 gap closure (tests only; no product behavior change):
+- Added contract modules `scripts/news_check_m4_prep.py`, `news_check_m4_cfg.py`, `news_check_m4_finish.py`, `news_check_m4_feeds.py`, `news_check_m4_slots.py` (wired into `news_sim_check.py`, listed in `SKILL.md`): all 19 M4 gaps (prep scan argv/errors/DB/input fields/print-config, prep warnings/reader_bin/util, config validation/unknown keys/defaults, finish archive naming/text/date/freshness/mark tail, feeds selftest/list/fingerprint/corrupt DB, slots CLI/usage/encoding/fmt/counts).
+- Replaced the two suspicious M3 tests: `news_check_m3c.py` now validates actual accepted `slots.py` inputs/outputs against the shipped JSON schemas (all 3 concession keys exercised, no source regex); `news_check_m3b.py` resolves `reader_bin` via real temp `PATH` lookups for the requested binary names (no name-ignoring mock). The env-read source guard in `news_check_docs.py` stays and its docstring states why it is source-based (ClawScan static guarantee).
+- `news_check_util._jout()` turns malformed `--print-config` stdout into `AssertionError`; `news_check_base.plan()` turns unexpected select `ValueError` into `AssertionError` and asserts result `counts` keys, so multi-line/helper/assert paths are never `OTHER`. All five harness `classify()` count any traceback `AssertionError` as `KILLED/assert`.
+- M4 harness: 96 mutants, 95 killed (all `reason=assert`, rc=1), 1 proven-equivalent survivor `SC2_zero_treated_none` (exhaustive proof in scratch `news_mutant_triage_m4.md`), 0 `OTHER`; harness_m4 runs module-targeted M4 tests first and falls back to `--light` full suite; other harnesses stay 48/54 (6 proven-equivalent), 55/55, 44/44, 63/63.
+
 ## 3.9.3 — 2026-12-21
 
 Round-M3 gap closure (tests and docs only; no product behavior change):

@@ -83,6 +83,15 @@ def _r13_home(td, name, config_text, profiles=True):
     return h
 
 
+def _jout(text):
+    """Parse CLI stdout as one JSON document; malformed output is an AssertionError."""
+    try:
+        return json.loads(text)
+    except ValueError as e:
+        raise AssertionError(("stdout is not one JSON document", type(e).__name__,
+                              str(e), text[-300:])) from None
+
+
 def _r13_run(script, args, home=None, env_extra=None, input_bytes=None):
     env = env_map()
     if home is not None:

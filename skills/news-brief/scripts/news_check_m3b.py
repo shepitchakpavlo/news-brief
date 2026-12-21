@@ -6,14 +6,16 @@ import io
 import json
 import os
 import sqlite3
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
-from unittest import mock
 
 import feeds as feeds_mod  # noqa: F401  (selftest surface)
 import feeds_core as fc
 import reader_bin as rb
-from news_check_util import _r13_home, _r13_run
+from news_check_util import SCRIPTS, _r13_home, _r13_run
+from reader_env import env_map
 
 
 def _stub(path, log):
@@ -142,15 +144,25 @@ with tempfile.TemporaryDirectory() as _td:
     _auto(_homep, _cfgw(adapter="none"))
     assert not (_homep / "cache" / fc.STATE).exists(), "adapter none wrote state"
 
-# R01/R03/R04/R05: reader_bin resolution and validation
+# R01/R03/R04/R05: reader_bin real PATH lookup by requested name + validation
 with tempfile.TemporaryDirectory() as _td:
-    _real = _stub(os.path.join(_td, "realbw"), os.path.join(_td, "l"))
-    with mock.patch.object(rb.shutil, "which", lambda name: _real):
-        _got = rb.resolve_reader_bin("")
-    assert _got == Path(_real).resolve(), (_got, _real)
-    with mock.patch.object(rb.shutil, "which", lambda name: _real):
-        _got = rb.resolve_reader_bin("blogwatcher-cli")
-    assert _got == Path(_real).resolve(), (_got, _real)
+    _bin = os.path.join(_td, "bin")
+    os.makedirs(_bin)
+    _real = _stub(os.path.join(_bin, "blogwatcher-cli"), os.path.join(_td, "l"))
+    _other = _stub(os.path.join(_bin, "other-cli"), os.path.join(_td, "l"))
+    _code = ("import sys, reader_bin as rb; "
+             "print(rb.resolve_reader_bin(sys.argv[1]) or '')")
+
+    def _which(arg):
+        _p = subprocess.run([sys.executable, "-c", _code, arg], cwd=SCRIPTS,
+                            env=dict(env_map(), PATH=_bin), capture_output=True, text=True)
+        assert _p.returncode == 0, (arg, _p.stderr)
+        return _p.stdout.strip()
+
+    assert _which("") == str(Path(_real).resolve())
+    assert _which("blogwatcher-cli") == str(Path(_real).resolve())
+    assert _which("other-cli") == str(Path(_other).resolve())
+    assert _which("missing-cli-m4") == ""
     _dir = os.path.join(_td, "adir")
     os.makedirs(_dir)
     assert rb.resolve_reader_bin(_dir) is None, rb.resolve_reader_bin(_dir)

@@ -1,4 +1,9 @@
-"""news_check_docs.py — docs-vs-code: setup §5 keys/defaults, §6 exit codes, schemas, prose."""
+"""news_check_docs.py — docs-vs-code: setup §5 keys/defaults, §6 exit codes, schemas, prose.
+
+The env-read guard near the end is intentionally source-based: ClawScan requires a
+static guarantee that no bundled script touches the process environment outside
+reader_env.py — a runtime test cannot prove absence on paths it never executes.
+"""
 from __future__ import annotations
 
 import json

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 CAP = 15
 CEIL = 3
+CANONICAL = True
 RUNS = 5000
 REPORT = None
 

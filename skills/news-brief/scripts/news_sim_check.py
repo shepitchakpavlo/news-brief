@@ -99,6 +99,11 @@ import news_check_m2  # noqa: E402,F401
 import news_check_m3a  # noqa: E402,F401
 import news_check_m3b  # noqa: E402,F401
 import news_check_m3c  # noqa: E402,F401
+import news_check_m4_prep  # noqa: E402,F401
+import news_check_m4_cfg  # noqa: E402,F401
+import news_check_m4_finish  # noqa: E402,F401
+import news_check_m4_feeds  # noqa: E402,F401
+import news_check_m4_slots  # noqa: E402,F401
 import news_check_e2e  # noqa: E402,F401
 import news_check_docs  # noqa: E402,F401
 import news_check_report  # noqa: E402,F401

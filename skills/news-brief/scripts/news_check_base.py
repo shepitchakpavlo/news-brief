@@ -90,7 +90,11 @@ def plan(cap, order, ceiling=3, fx_max=2):
            "labels": LABELS}
     cands = _cands(order)
     cnt = {"clusters": len(order), "articles": ART, "relevant": len(order)}
-    r = sel.select(cands, cfg, cnt)
+    try:
+        r = sel.select(cands, cfg, cnt)
+    except ValueError as e:
+        raise AssertionError(("plan select rejected valid counts", str(e))) from None
+    assert set(r.get("counts") or {}) == set(sel.QUOTA_NAMES), r.get("counts")
     _viol = news_fuzz_check.check_result(cands, cfg, cnt, r)
     assert not _viol, ("інваріант порушено в plan()", _viol, cap, ceiling, order)
     assert len(set(order)) == len(order), ("дубль у ранзі", order)
