@@ -124,34 +124,23 @@ with tempfile.TemporaryDirectory() as _td:
     _d2 = _jout(_r2.stdout)
     assert _d2["_resolved"]["db_is_default"] is True, _d2["_resolved"]
 
-# G-M4-13: legacy_note no hits -> "", uk-UA silent, shadow warning requires both files
+# G-M4-13: read_profile reads only the data-dir file (missing/unreadable -> note), uk-UA silent
 with tempfile.TemporaryDirectory() as _td:
-    _home = Path(_td) / "news-digest"
-    _home.mkdir()
-    _legacy = Path(_td) / "legacy"
-    _legacy.mkdir()
-    with mock.patch.object(prep_warn, "DEFAULT_HOME", str(_home)), \
-            mock.patch.object(prep_warn, "LEGACY_DIR", str(_legacy)):
-        assert prep_warn.legacy_note(_home) == "", prep_warn.legacy_note(_home)
-        (_legacy / "news-interests.md").write_text("- x\n", encoding="utf-8")
-        assert "старий профіль" in prep_warn.legacy_note(_home)
+    _p = Path(_td) / "interests.md"
+    _t, _n = prep_warn.read_profile(_p)
+    assert _t == "" and "відсутній" in _n, (_t, _n)
+    _p.write_text("- тема\n", encoding="utf-8")
+    assert prep_warn.read_profile(_p) == ("- тема\n", ""), prep_warn.read_profile(_p)
+    _bad = Path(_td) / "bad.md"
+    _bad.mkdir()
+    _t2, _n2 = prep_warn.read_profile(_bad)
+    assert _t2 == "" and "не читається" in _n2, (_t2, _n2)
     _buf = io.StringIO()
     with contextlib.redirect_stderr(_buf):
         prep_warn.language_warnings({"language": "uk-UA",
                                      "quotas": {"fx": {"pattern": ["курс"]}},
                                      "_labels_raw": ncfg.DEFAULTS["labels"]})
     assert _buf.getvalue() == "", _buf.getvalue()
-    _own = Path(_td) / "own"
-    _own.mkdir()
-    (_own / "interests.md").write_text("- тема\n", encoding="utf-8")
-    _old = Path(_td) / "old"
-    _old.mkdir()
-    with mock.patch.object(prep_warn, "DEFAULT_HOME", str(_own)), \
-            mock.patch.object(prep_warn, "LEGACY_DIR", str(_old)):
-        _buf = io.StringIO()
-        with contextlib.redirect_stderr(_buf):
-            _is_legacy = prep_warn.legacy_shadow_warnings(_own)
-        assert _is_legacy is True and _buf.getvalue() == "", (_is_legacy, _buf.getvalue())
 
 # G-M4-19: bw_bin strip; embedded NUL path -> None (ValueError caught)
 with tempfile.TemporaryDirectory() as _td:

@@ -6,8 +6,6 @@ PyYAML-less environment (the contract test asserts both are equal when PyYAML ex
 from __future__ import annotations
 
 DEFAULT_HOME = "~/.hermes/news-digest"
-LEGACY_DIR = "~/.hermes"  # where interests.md/feedback.md lived before v3
-LEGACY_FILES = {"interests": "news-interests.md", "feedback": "news-feedback.md"}
 ADAPTERS = ("blogwatcher", "none")
 ARBITERS = ("fx_over_security",)
 DELIVERY_TARGETS = ("local", "origin", "bot-chat")

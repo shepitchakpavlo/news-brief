@@ -1,47 +1,23 @@
-"""prep_warn.py — profile/language/legacy warnings for prep.py."""
+"""prep_warn.py — profile/language warnings for prep.py."""
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
-from news_config import DEFAULT_HOME, LEGACY_DIR, LEGACY_FILES, _labels_missing
+from news_config import _labels_missing
 
 
-def legacy_note(home: Path) -> str:
-    """Hint if a pre-v3 profile sits in the default Hermes dir; explicit home is isolated."""
-    if home.expanduser().resolve() != Path(DEFAULT_HOME).expanduser().resolve():
-        return ""
-    hits = [f"{LEGACY_DIR}/{n}" for n in LEGACY_FILES.values()
-            if Path(LEGACY_DIR, n).expanduser().exists()]
-    if not hits:
-        return ""
-    return (f"prep: знайдено старий профіль {', '.join(hits)} — ЯКЩО ЦЕ ТВІЙ попередній профіль, "
-            f"імпортуй його (cp), а не шаблон із assets/; якщо ти тут уперше — профіль не твій, "
-            f"бери шаблон (references/setup.md §4, setup-details.md §8)")
+def read_profile(p: Path) -> tuple:
+    """(text, note): note — why the profile is empty (missing / unreadable).
 
-
-def legacy_shadow_warnings(home: Path) -> bool:
-    """Warn when a default-home profile shadows a legacy ~/.hermes file; True for default home."""
-    legacy = home.expanduser().resolve() == Path(DEFAULT_HOME).expanduser().resolve()
-    if legacy:
-        for key, name in LEGACY_FILES.items():
-            own, old = home / f"{key}.md", Path(LEGACY_DIR, name).expanduser()
-            if own.exists() and old.exists():
-                print(f"prep: warning — {own} перекриває легасі {old}; якщо це шаблон, "
-                      f"а не твій профіль, перепиши його з легасі-файлу (references/setup-details.md §8)",
-                      file=sys.stderr)
-    return legacy
-
-
-def read_profile(p: Path, legacy: str = "") -> tuple:
-    """(text, note): note — why the profile is empty (missing / unreadable)."""
-    for cand in (p, Path(legacy).expanduser() if legacy else None):
-        if cand and cand.exists():
-            try:
-                return cand.read_text(encoding="utf-8"), ""
-            except Exception as e:  # noqa: BLE001
-                return "", f"{cand} не читається ({type(e).__name__}: {e})"
-    return "", f"{p} відсутній"
+    Only the file inside the data directory is ever read; no other directory is consulted.
+    """
+    if not p.exists():
+        return "", f"{p} відсутній"
+    try:
+        return p.read_text(encoding="utf-8"), ""
+    except Exception as e:  # noqa: BLE001
+        return "", f"{p} не читається ({type(e).__name__}: {e})"
 
 
 def language_warnings(cfg: dict) -> None:

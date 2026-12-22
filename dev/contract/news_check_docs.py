@@ -125,13 +125,26 @@ for _dead in ("prep_config.py", "prep_validate.py"):
     assert _dead not in _SKILL_MD, ("stale bundled-file reference", _dead)
     assert not os.path.exists(os.path.join(SCRIPTS, _dead)), ("removed file still present", _dead)
 
-# M1 fixes: legacy profile reads declared, dead NEWS_DIGEST_INPUT removed, feeds exit wording
-assert "        - '~/.hermes/news-interests.md'" in _SKILL_MD, "legacy interests read not declared"
-assert "        - '~/.hermes/news-feedback.md'" in _SKILL_MD, "legacy feedback read not declared"
-assert "env: [NEWS_DIGEST_HOME, PATH, HOME, PYTHONPATH, PYTHONDONTWRITEBYTECODE, TMPDIR]" in _SKILL_MD, "env permissions drifted"
+# scan-hardening r2: no legacy profile reads/migration/download instructions; env allowlist declared
+assert "news-interests.md" not in _SKILL_MD and "news-feedback.md" not in _SKILL_MD, \
+    "legacy profile read still declared"
+assert "env: [NEWS_DIGEST_HOME, PATH, HOME, PYTHONPATH, PYTHONDONTWRITEBYTECODE, TMPDIR, TEMP, TMP]" in _SKILL_MD, "env permissions drifted"
 assert "NEWS_DIGEST_INPUT" not in _SKILL_MD, "dead env var still documented"
 assert "Nothing else outside `$NEWS_DIGEST_HOME` is read or written." not in _SKILL_MD, \
-    "unqualified read-scope claim is false (legacy profile)"
+    "unqualified claim: reader DB and temp report live outside it"
+assert "Apart from the reader DB and the declared temp-dir file" in _SKILL_MD, "read/write scope wording drifted"
+assert "news-interests.md" not in _SETUP_ALL and "news-feedback.md" not in _SETUP_ALL, \
+    "legacy migration text returned"
+assert "~/.hermes/cache/news-digest" not in _SETUP_ALL, "legacy state path returned"
+assert "curl" not in _SETUP_ALL and "releases/latest" not in _SETUP_ALL and "@latest" not in _SETUP_ALL, \
+    "reader download instruction returned"
+for _fn in sorted(os.listdir(SCRIPTS)):
+    if _fn.endswith(".py") and not _fn.startswith(("news_check_", "news_sim_", "news_fuzz_", "news_diff_")):
+        _src = open(os.path.join(SCRIPTS, _fn), encoding="utf-8").read()
+        assert "LEGACY_" not in _src and "news-interests" not in _src and "news-feedback" not in _src, \
+            ("legacy profile read in script", _fn)
+_nvf = open(os.path.join(SCRIPTS, "news_validate_feed.py"), encoding="utf-8").read()
+assert 'startswith("https://")' in _nvf and "http://" not in _nvf, "feed scheme must be https only"
 _renv_src = open(os.path.join(SCRIPTS, "reader_env.py"), encoding="utf-8").read()
 assert "env_input" not in _renv_src and "NEWS_DIGEST_INPUT" not in _renv_src, _renv_src
 _oe, _ge = "os." + "environ", "get" + "env"
@@ -143,8 +156,8 @@ _feeds_ln = [ln for ln in _ex_blk.splitlines() if ln.startswith("- `feeds.py`")]
 assert "лише для `sync`" in _feeds_ln, _feeds_ln
 
 # ClawScan AE4 / TP4 / SQP-3 / AE1 evidence in docs and package files
-assert "description: 'News briefs: read, filter, tune; add feeds; mark cited read.'" in _SKILL_MD, \
-    "description must disclose add-only feeds + cited marking (TP4)"
+assert "description: 'News briefs: read, filter, tune; user feeds; mark cited read'" in _SKILL_MD, \
+    "description must disclose user-supplied feeds + cited marking (TP4)"
 assert "фіксований контракт" in _SETUP_ALL, "stderr Ukrainian language contract not justified (SQP-3)"
 _mixed = re.compile(r"[A-Za-zА-Яа-яІіЇїЄєҐґ'’-]+")
 for _d, _sub in (("scripts", SCRIPTS), ("assets", _ASSETS), ("references", _REFS)):

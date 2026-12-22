@@ -92,7 +92,7 @@ if HAS_YAML:
         assert _r13_run("digest.py", []).returncode == 2
 
 if HAS_YAML:
-    # M1 G1: default home reads the pre-v3 profile fallback only when own files are absent
+    # r2 G1: no legacy profile fallback — files outside $NEWS_DIGEST_HOME are never read
     import subprocess
     from reader_env import env_map
     from news_check_util import SCRIPTS
@@ -117,9 +117,8 @@ if HAS_YAML:
         _fs = [f for f in os.listdir(os.path.join(_h, "cache")) if f.startswith("input_")]
         assert len(_fs) == 1, _fs
         _in = json.load(open(os.path.join(_h, "cache", _fs[0]), encoding="utf-8"))
-        assert "LEGACY-INTERESTS-MARK" in _in["interests"], _in["interests"]
-        assert "LEGACY-FEEDBACK-MARK" in _in["feedback"], _in["feedback"]
-        # explicit --home never reads the legacy fallback
+        assert "LEGACY-" not in _in["interests"] and "LEGACY-" not in _in["feedback"], _in
+        # explicit --home reads only its own files as well
         _hx = os.path.join(_td, "other-home")
         os.makedirs(os.path.join(_hx, "cache"))
         open(os.path.join(_hx, "config.yaml"), "w", encoding="utf-8").write(

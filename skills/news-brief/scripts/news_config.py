@@ -25,7 +25,7 @@ except ImportError:  # pragma: no cover
 
 from news_defaults import (  # noqa: E402,F401
     ADAPTERS, ARBITERS, DEFAULT_HOME, DELIVERY_TARGETS, DEFAULTS, KNOWN_TOP,
-    LABEL_KEYS, LEGACY_DIR, LEGACY_FILES, QUOTA_NAMES,
+    LABEL_KEYS, QUOTA_NAMES,
 )
 from news_util import safe_stdio, sqlite_ro, yaml_missing_msg  # noqa: E402,F401
 from news_validate import (_is_int, _labels_missing, _placeholder_fields,  # noqa: E402,F401

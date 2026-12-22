@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.9.7 — 2026-12-21
+
+Round-2 ClawHub scan hardening (no reader semantics changed; contract suite and all five mutation harnesses stay green):
+- **Legacy profile fallback removed** (`prep_warn.py`, `prep.py`, `news_defaults.py`, `news_config.py`): `prep.py` no longer reads `~/.hermes/news-interests.md` / `~/.hermes/news-feedback.md`; only `$NEWS_DIGEST_HOME/interests.md` and `feedback.md` are read. Permissions and prose no longer declare those paths; migration section `§8` removed from `references/setup-details.md` (including the legacy `state.json` copy and overwrite-prone `cp` commands).
+- **Feeds are user-supplied only, proposal-only** (`references/feeds.md`, `SKILL.md`, `references/setup-details.md §12`, `setup-config.md`, `assets/config.example.yaml`): the agent never chooses/discovers/auto-subscribes feeds; it may propose names and exact URLs and writes/subscribes only after the user confirms those exact URLs in the current request. URL validation is `https://` only (`news_validate_feed.py`), refusal text updated.
+- **Install instructions no longer download binaries** (`references/setup.md`, `references/setup-details.md`): removed `curl ... /releases/latest/...`, `tar`, `go install ...@latest`, `auto-discovery` and the doc `curl -o /tmp/feed.xml`; the user installs the reader themselves. Docker stays compose-only with a pinned tag + digest.
+- **Setup writes restricted in prose** (`SKILL.md` Init, `references/setup.md §4`, `setup-gotchas.md`): only on explicit user request, exclusive create, never overwrite an existing file; no template/legacy import. `$TMPDIR/**` added to `permissions.read` (the `--file` input may be a temp file); env allowlist adds `TEMP`/`TMP` (Python `tempfile.gettempdir()`).
+- **Description**: `News briefs: read, filter, tune; user feeds; mark cited read`.
+- Tests/harnesses: contract assertions updated for removed legacy/download/`http://` behaviour (e2e now asserts legacy files are NOT read; `news_check_docs` locks the fixes; `news_check_m4_prep` exercises `read_profile`); m3/m4 mutants that targeted removed code replaced with behavioural mutants of `read_profile` / missing-config exit code; new `build_payload` arg-vs-file test kills the I07 survivor.
+
 ## 3.9.6 — 2026-12-21
 
 ClawHub scan hardening (no reader semantics changed; full dev contract suite and all five mutation harnesses still pass):

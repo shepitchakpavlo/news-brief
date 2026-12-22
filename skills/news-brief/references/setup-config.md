@@ -26,7 +26,7 @@
 | `delivery.target` | `local` \| `origin` \| `bot-chat` \| `telegram:<id>` · `local` | `<id>` може бути від'ємним (група/супергрупа) |
 | `labels.*` | мапа · приклад `uk` | усі видимі рядки: `no_items`, `fact`, `so_what`, `source`, `unverified`, `sections.{out_of_profile,recheck,proposals}`, `footer.{formula,cap_all_red,fx_took_last_slot,quota_cluster_cut,ceiling_reason}` |
 | `feeds.auto_sync` | bool · `true` | авто-синк фідів у `prep.py` (лише явний `blogwatcher`, непорожній `feeds.feeds`, без `--no-scan`) |
-| `feeds.feeds` | list мап `{name, url, topic?}` · `[]` | фіди читача; `url` — адреса стрічки, `topic` — необов'язковий рядок без `<…>` |
+| `feeds.feeds` | list мап `{name, url, topic?}` · `[]` | фіди читача: лише `https://` URL, які користувач надав і підтвердив дослівно; `topic` — необов'язковий рядок без `<…>` |
 
 **`quotas.*.pattern`**: непорожній список рядків; кожен рядок тримиться (`strip()`) і матчиться без
 регістру як підрядок у `title + tags` кластера (порожні/пробільні елементи не матчать; валідатор

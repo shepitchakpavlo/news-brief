@@ -1,7 +1,7 @@
 ---
 name: news-brief
-description: 'News briefs: read, filter, tune; add feeds; mark cited read.'
-version: 3.9.6
+description: 'News briefs: read, filter, tune; user feeds; mark cited read'
+version: 3.9.7
 author: Hermes
 license: MIT
 allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"
@@ -11,16 +11,14 @@ metadata:
     tags: [News, Digest, Cron, RSS, Filtering, Research]
     related_skills: [blogwatcher, rss-feeds]
     permissions:
-      env: [NEWS_DIGEST_HOME, PATH, HOME, PYTHONPATH, PYTHONDONTWRITEBYTECODE, TMPDIR]
+      env: [NEWS_DIGEST_HOME, PATH, HOME, PYTHONPATH, PYTHONDONTWRITEBYTECODE, TMPDIR, TEMP, TMP]
       read:
         - '$NEWS_DIGEST_HOME/**'
         - '$NEWS_DIGEST_HOME/config.yaml'
         - '$NEWS_DIGEST_HOME/interests.md'
         - '$NEWS_DIGEST_HOME/feedback.md'
         - '$NEWS_DIGEST_HOME/cache/**'
-        # pre-v3 profile fallback, read only with the default home when the own file is absent
-        - '~/.hermes/news-interests.md'
-        - '~/.hermes/news-feedback.md'
+        - '$TMPDIR/**'
         - '~/.blogwatcher-cli/blogwatcher-cli.db'
       write:
         - '$NEWS_DIGEST_HOME/**'
@@ -37,7 +35,7 @@ Read, cluster, verify, and format a news brief from tracked feeds, direct RSS/At
 
 **Disclosure — per-article read state**: after a `digest` is delivered, `scripts/finish.py` archives it and (by default) marks ONLY the input articles actually cited in the brief as read — one reader `read <id>` call per article id, checked against the input's ids and still unread on one DB handle; newer articles that arrived after `prep.py` are never touched. No bulk `read-all` is ever issued. Pass `--no-read-all` to archive without marking anything read; the guard in `finish.py` skips marking in every other mode or when the brief cites none of the input's article ids. Citation matching is exact: only a full normalized-URL match to a Markdown link destination or bare URL token outside code counts; URL prefixes, other query strings/fragments and code snippets never mark an article.
 
-**Disclosure — add-only feed subscriptions**: with `sources.adapter: blogwatcher` written explicitly and a non-empty `feeds.feeds` list in the user's `config.yaml`, `scripts/feeds.py` adds those user-listed feeds to the reader DB through `blogwatcher-cli add` (`prep.py` auto-syncs when the fingerprint of `interests.md` + `feeds.feeds` changed, or the agent runs `feeds.py sync --apply` on explicit request). It is add-only: it never subscribes to a feed the user did not list, never discovers feeds on its own, never removes a feed, and URL schemes are restricted to `http://` / `https://`. `feeds.auto_sync: false` or `--no-scan` disables the automatic pass.
+**Disclosure — add-only feed subscriptions**: feeds enter the reader only from `feeds.feeds` in the user's `config.yaml` — a list the user supplied and confirmed verbatim (https URLs only). With `sources.adapter: blogwatcher` written explicitly and a non-empty `feeds.feeds`, `scripts/feeds.py` adds exactly those entries to the reader DB through `blogwatcher-cli add` (`prep.py` runs the pass when the fingerprint of `interests.md` + `feeds.feeds` changed; `feeds.py sync --apply` runs only on explicit user request). The agent never chooses, discovers or auto-subscribes a feed; it never removes one. `feeds.auto_sync: false` or `--no-scan` disables the automatic pass.
 
 ## Bundled files
 
@@ -47,10 +45,10 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 - `references/setup.md` — install (compose.yaml with a pinned tag+digest only), prerequisites, data dir, init, post-install check.
 - `references/setup-config.md` — `§5` config keys, types, defaults, label bundles.
 - `references/setup-ops.md` — `§6–§7` scripts, exit codes, scheduler wiring.
-- `references/setup-details.md` — `§8, §10, §12` migration, troubleshooting, feeds commands.
+- `references/setup-details.md` — `§10, §12` troubleshooting, feeds commands.
 - `references/setup-gotchas.md` — `§11` freshness, read-state, encoding, `--file` path rules.
 - `references/config.md` — config precedence and validation summary (owner: `scripts/news_config.py`).
-- `references/feeds.md` — feeds-from-topics rules (owner: `scripts/feeds.py`).
+- `references/feeds.md` — user-supplied feed rules (owner: `scripts/feeds.py`).
 - `references/pipeline.md` — Pipeline judgment: clustering, ranking, verification, fallback.
 - `references/slot-budget.md` — Slot Budget contract: input/output, quotas, cuts, refill, concession.
 - `references/output-format.md` — Output Format: sections, item templates, footer, state.json.
@@ -70,12 +68,12 @@ The skill ships exactly these files and **nothing else is loaded or executed** �
 
 User-authorised; every path, environment variable and executable below is declared under `metadata.hermes.permissions` above:
 
-- **Environment variables read**: only the declared allowlist `NEWS_DIGEST_HOME` (data directory), `PATH` (reader binary lookup via `shutil.which`), `HOME`, `PYTHONPATH`, `PYTHONDONTWRITEBYTECODE`, `TMPDIR`; all reads live in `scripts/reader_env.py` and the child-process helper builds its environment from that same allowlist — no helper enumerates or copies the full process environment. No other environment variable is read.
-- **Feed subscriptions (add-only write)**: only for feeds the user explicitly listed in `config.yaml` under `feeds.feeds`, when `sources.adapter: blogwatcher` is written explicitly, `scripts/feeds.py` adds them to the reader DB through `blogwatcher-cli --db DB add <name> <url> --feed-url <url>` (`sync --apply`, or the automatic `prep.py` pass when the fingerprint of `interests.md` + `feeds.feeds` changed and `feeds.auto_sync` is true and `--no-scan` is absent). URLs are validated to be `http://` or `https://`; the skill never discovers, guesses, subscribes or removes any other feed, and the reader never changes read state from this path. `feeds.auto_sync: false` turns the automatic pass off.
-- **Files**: the skill keeps its configuration (`config.yaml`, `interests.md`, `feedback.md`) and its per-run bookkeeping (seen topics, counters, the day's input and the archived digest) in `$NEWS_DIGEST_HOME` and `$NEWS_DIGEST_HOME/cache/` — all declared under `metadata.hermes.permissions` above (file table: `references/setup.md §3`). **Legacy profile**: only with the default `$NEWS_DIGEST_HOME` (`~/.hermes/news-digest`) and when the own `interests.md`/`feedback.md` is absent, `prep.py` reads the pre-v3 fallback `~/.hermes/news-interests.md` / `~/.hermes/news-feedback.md` (both declared in `metadata.hermes.permissions.read`); an explicit home or `--home` never touches them. **Reader SQLite DB**: the scripts open the DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts, article reads and the per-article unread check, and the skill **writes** to that same DB through the reader binary — `feeds.py sync --apply` adds missing feeds (`add`), `prep.py` runs `scan` (unless `--no-scan` or `adapter: none`), and `finish.py` marks cited input articles read with one `read <id>` per article id (single-article and idempotent; no bulk `read-all`; an article is eligible only on an exact normalized-URL citation, never a prefix/substring or code text). That DB path (with its SQLite sidecar files) is the only file written outside `$NEWS_DIGEST_HOME` besides the self-check report, and is declared in `metadata.hermes.permissions.write` (as well as `read`). If `sources.bw_db` points anywhere else, the user approves that path explicitly. **Input and Temp dir**: `finish.py --file PATH` reads only a regular non-symlink file inside `$NEWS_DIGEST_HOME` or `tempfile.gettempdir()` (symlinks and outside paths → exit 2, nothing archived); the optional self-check `--report PATH` writes one new markdown file only inside the system temp directory (`tempfile.gettempdir()`, declared as `$TMPDIR/**` in `metadata.hermes.permissions.write`); the file is created exclusively and existing files and symlinks are refused. Besides those two declared legacy profile files, nothing else outside `$NEWS_DIGEST_HOME` is read or written.
+- **Environment variables read**: only the declared allowlist `NEWS_DIGEST_HOME` (data directory), `PATH` (reader binary lookup via `shutil.which`), `HOME`, `PYTHONPATH`, `PYTHONDONTWRITEBYTECODE`, `TMPDIR`, `TEMP`, `TMP` (Python's `tempfile.gettempdir()`); all reads live in `scripts/reader_env.py` and the child-process helper builds its environment from that same allowlist — no helper enumerates or copies the full process environment. No other environment variable is read.
+- **Feed subscriptions (add-only write)**: only for feeds the user supplied and confirmed verbatim in the current request and listed in `config.yaml` under `feeds.feeds`, when `sources.adapter: blogwatcher` is written explicitly, `scripts/feeds.py` adds them to the reader DB through `blogwatcher-cli --db DB add <name> <url> --feed-url <url>` (`sync --apply` only on explicit user request, or the automatic `prep.py` pass when the fingerprint of `interests.md` + `feeds.feeds` changed and `feeds.auto_sync` is true and `--no-scan` is absent). URLs are validated to be `https://` only; the agent never chooses, discovers, guesses or subscribes any feed the user did not supply, and the reader never changes read state from this path. `feeds.auto_sync: false` turns the automatic pass off.
+- **Files**: the skill keeps its configuration (`config.yaml`, `interests.md`, `feedback.md`) and its per-run bookkeeping (seen topics, counters, the day's input and the archived digest) in `$NEWS_DIGEST_HOME` and `$NEWS_DIGEST_HOME/cache/` — all declared under `metadata.hermes.permissions` above (file table: `references/setup.md §3`). **Reader SQLite DB**: the scripts open the DB at `sources.bw_db` (default `~/.blogwatcher-cli/blogwatcher-cli.db`) read-only (`mode=ro`) for counts, article reads and the per-article unread check, and the skill **writes** to that same DB through the reader binary — `feeds.py sync --apply` adds missing feeds (`add`), `prep.py` runs `scan` (unless `--no-scan` or `adapter: none`), and `finish.py` marks cited input articles read with one `read <id>` per article id (single-article and idempotent; no bulk `read-all`; an article is eligible only on an exact normalized-URL citation, never a prefix/substring or code text). That DB path (with its SQLite sidecar files) is the only file written outside `$NEWS_DIGEST_HOME` besides the self-check report, and is declared in `metadata.hermes.permissions.write` (as well as `read`). If `sources.bw_db` points anywhere else, the user approves that path explicitly. **Input and Temp dir**: `finish.py --file PATH` reads only a regular non-symlink file inside `$NEWS_DIGEST_HOME` or `tempfile.gettempdir()` (symlinks and outside paths → exit 2, nothing archived); the optional self-check `--report PATH` writes one new markdown file only inside the system temp directory (`tempfile.gettempdir()`, declared as `$TMPDIR/**` in `metadata.hermes.permissions.write`); the file is created exclusively and existing files and symlinks are refused. Apart from the reader DB and the declared temp-dir file, nothing else outside `$NEWS_DIGEST_HOME` is read or written.
 - **Process**: invokes the configured feed-reader binary (`sources.bw_bin`, default `blogwatcher-cli`) as an argv list — no shell; the binary is validated as an existing executable file first. `feeds_core.py`, `finish_mark.py` and `prep_scan.py` are the only callers (`add`, `read <id>`, `scan`).
 - **Network**: only through the agent's own `web_search` / `web_extract` tools, and only for URLs the run needs. No script in this skill opens a network connection or imports an HTTP client.
-- **Nothing else**: no other files, no remote code, no background daemon. Files in `$NEWS_DIGEST_HOME` are created only on the user's explicit request during init inside the user's own data directory; **nothing runs on a schedule unless the user creates the scheduler job themselves**. See `references/setup.md`.
+- **Nothing else**: no other files, no remote code, no background daemon. Files in `$NEWS_DIGEST_HOME` are written only when the user explicitly asks for setup, inside the user's own data directory, and an existing file is never overwritten; **nothing runs on a schedule unless the user creates the scheduler job themselves**. See `references/setup.md`.
 
 Tool scope: `allowed-tools: "Bash, Read, Write, WebFetch, WebSearch"` (frontmatter above).
 
@@ -97,18 +95,18 @@ Run this check FIRST, before any mode: does `$NEWS_DIGEST_HOME/config.yaml` exis
 **No config → mode `init`.** `scripts/prep.py` enforces this too: without `$NEWS_DIGEST_HOME/config.yaml` it exits 2, reads no DB, runs no `scan`. In init:
 1. Do NOT run selection, do NOT read feeds, do NOT touch `bw`.
 2. Ask everything in **one block** (never question by question): language; how many items (`cap`, default 15); **which sections, in which order** (`sections`); which topics matter; which to exclude; **who the reader is** (fills the reader-profile block in `interests.md`); **article source: `blogwatcher` (installed? path to its binary), or `none`** — a user without a reader must pick `none`; direct RSS/Atom feed URLs are not a source adapter (read in `topic`/`urls` through `rss-feeds`); `delivery.target`; label bundle (`uk` example, `en` in `references/setup-config.md §5`, or write `labels`); optional `quotas.niche` (pattern / 0-1 min_slots / `seen_key`). `quotas.arbiter` accepts only `fx_over_security`; a broken quota node is rejected with exit 2 (it would silently drop protection).
-3. On the user's explicit request, create `config.yaml`, `interests.md`, `feedback.md` in the user's own `$NEWS_DIGEST_HOME` based on `assets/*.example.*`, filled from the answers. Replace every placeholder and demo rule with the user's answers. If `language` ≠ `uk`, fill the full matching `labels` block. **Legacy profile** (`~/.hermes/news-interests.md`, `~/.hermes/news-feedback.md`) with the default home: import it (`cp`, `references/setup-details.md §8`), never shadow it with a template.
+3. Only if the user explicitly asks to save the setup, write plain setup data — `config.yaml`, `interests.md`, `feedback.md` — into the user's own `$NEWS_DIGEST_HOME`, filled from the user's answers (templates `assets/*.example.*`; replace every placeholder and demo rule). Create each as a new file only (exclusive create); never overwrite an existing file: if any of the three already exists, skip it, say so and ask before touching it. If `language` ≠ `uk`, fill the full matching `labels` block.
 4. Show a short summary and offer the first run: `python3 $SKILL_DIR/scripts/prep.py`.
 
-These files are plain files in the user's data directory, created only on request; re-init only on an explicit "re-initialise" request. Nothing is scheduled by the skill (scheduler wiring: `references/setup-ops.md §7`).
+These are one-time setup data files in the user's own data directory, written only on an explicit request, never overwritten, and nothing is read from other directories. Re-init only on an explicit "re-initialise" request. Nothing is scheduled by the skill (scheduler wiring: `references/setup-ops.md §7`).
 
 ## Config Resolution
 
 Owner: `scripts/news_config.py` (defaults = `assets/config.example.yaml`, one validator for every script); details: `references/config.md`, `references/setup-config.md §5`. Inline prompt overrides → `feedback.md` (`+` boost / `-` drop / `~` soften) → `interests.md` → ad-hoc grouping in `topic`/`urls`. Numbers come only from `config.yaml`. Missing key → example default; unknown key → warning; wrong type/range → exit 2 naming the key. `prep.py`/`finish.py`/`feeds.py`/`slots.py` require PyYAML to read `config.yaml` (missing → exit 2 naming `yaml` + interpreter, never silent defaults). `scan`, auto-sync and `read <id>` run only when `sources.adapter` is written explicitly. **`cap` is a maximum over ALL sections, not a target.**
 
-## Feeds (derived from interests)
+## Feeds (user-supplied only)
 
-Normative rules + commands: `references/feeds.md`, `references/setup-details.md §12`. `prep.py` calls `feeds.py` before `scan` when the fingerprint of `interests.md` + `feeds.feeds` changed (`cache/feeds_state.json`); `feeds.py` only ADDS feeds the user listed (never discovers or removes; removal is explicit; schemes limited to `http://`/`https://`). `adapter: none` → no sync.
+Normative rules + commands: `references/feeds.md`, `references/setup-details.md §12`. Feeds come only from URLs the user supplied and confirmed verbatim in the current request, written into `feeds.feeds` (https only). The agent may propose candidate names and URLs but must not add or subscribe anything until the user confirms those exact URLs; it never discovers or auto-selects a feed. `prep.py` calls `feeds.py` before `scan` when the fingerprint of `interests.md` + `feeds.feeds` changed (`cache/feeds_state.json`); `feeds.py` only ADDS entries already in that list (removal is explicit). `adapter: none` → no sync.
 
 ## Modes
 

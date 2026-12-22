@@ -129,6 +129,7 @@ def check_config():
     bad["sources"]["adapter"] = "rss"
     assert any("sources.adapter" in e for e in ncfg.validate(bad))
     assert validate_feeds({"feeds": [{"name": "A", "url": "ftp://x/feed"}]}), "scheme allowlist"
+    assert validate_feeds({"feeds": [{"name": "A", "url": "http://a/feed"}]}), "https only"
     assert validate_feeds({"feeds": [{"name": "A", "url": "https://a/feed"}]}) == []
     from reader_env import ALLOWED_ENV, env_map
     assert set(env_map()) <= set(ALLOWED_ENV), "env_map must only return declared vars"

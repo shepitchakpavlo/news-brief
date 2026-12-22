@@ -13,7 +13,7 @@
 `setup-config.md §5` і `EXIT_CODES` звіряються з кодом контрактним тестом
 (`python3 scripts/news_sim_check.py`): тест падає, якщо ключі, дефолти або коди розійшлися.
 
-Довідка: `setup-config.md` §5 · `setup-ops.md` §6–§7 · `setup-details.md` §8, §12 · `setup-gotchas.md` §11.
+Довідка: `setup-config.md` §5 · `setup-ops.md` §6–§7 · `setup-details.md` §10, §12 · `setup-gotchas.md` §11.
 
 ## 1. Передумови
 
@@ -25,37 +25,32 @@
 | `blogwatcher-cli` | джерело статей (`sources.adapter: blogwatcher`) | ні — можна `none` |
 
 ```bash
-python3 -V && python3 -c "import yaml" || echo "PyYAML немає — скіл вийде exit 2; встанови: python3 -m pip install pyyaml"
+python3 -V && python3 -c "import yaml" || echo "PyYAML немає — скіл вийде exit 2"
 command -v sqlite3
 ```
 
 ## 2. blogwatcher-cli (стрічки)
 
-```bash
-# Go
-go install github.com/JulienTant/blogwatcher-cli/cmd/blogwatcher-cli@latest
-# бінарник (macOS Apple Silicon; інші — той самий URL з linux/darwin + arm64/amd64)
-curl -sL -o /tmp/blogwatcher-cli.tgz https://github.com/JulienTant/blogwatcher-cli/releases/latest/download/blogwatcher-cli_darwin_arm64.tar.gz
-tar xzf /tmp/blogwatcher-cli.tgz -C ~/.local/bin blogwatcher-cli
-# Docker — лише compose.yaml з pinned tag + digest (ніколи mutable `latest`):
-# services:
-#   blogwatcher:
-#     image: ghcr.io/julientant/blogwatcher-cli:0.2.1@sha256:e7a5d0cb2dcb94602ea89623236331219755bc4ff97ea4d3a9a7ae8a2ca7d36e
-#     volumes: ["blogwatcher-cli:/data"]
-#     environment: {BLOGWATCHER_DB: /data/blogwatcher-cli.db}
-#     command: ["scan"]
-# volumes:
-#   blogwatcher-cli:
-docker compose up -d
+Читач — окремий інструмент; **користувач встановлює його сам** за документацією проєкту
+`JulienTant/blogwatcher-cli`. Скіл не завантажує, не встановлює й не збирає бінарників. Після
+встановлення переконайся, що `blogwatcher-cli` є в `PATH`, або впиши повний шлях у `sources.bw_bin`.
+
+Варіант із Docker — лише `compose.yaml` з pinned tag + digest (ніколи mutable `latest`); запускає
+користувач сам:
+
+```yaml
+services:
+  blogwatcher:
+    image: ghcr.io/julientant/blogwatcher-cli:0.2.1@sha256:e7a5d0cb2dcb94602ea89623236331219755bc4ff97ea4d3a9a7ae8a2ca7d36e
+    volumes: ["blogwatcher-cli:/data"]
+    environment: {BLOGWATCHER_DB: /data/blogwatcher-cli.db}
+    command: ["scan"]
+volumes:
+  blogwatcher-cli:
 ```
 
-Пін tag+digest перевіряй `docker buildx imagetools inspect ghcr.io/julientant/blogwatcher-cli:<tag>`.
-
-```bash
-blogwatcher-cli add "Hacker News" "https://news.ycombinator.com/rss"   # або без URL — авто-дискавері
-blogwatcher-cli import feeds.opml                                       # масово, з OPML
-blogwatcher-cli blogs                                                   # перевірка
-```
+Пін tag+digest перевіряй `docker buildx imagetools inspect ghcr.io/julientant/blogwatcher-cli:<tag>`;
+запуск — `docker compose up -d` (робить користувач, не скіл).
 
 Дефолтна БД: `~/.blogwatcher-cli/blogwatcher-cli.db` (`--db` або `BLOGWATCHER_DB`). У конфігу це
 `sources.bw_db`; бінарник скіл шукає сам (`blogwatcher-cli` у `PATH`), `sources.bw_bin` лишай
@@ -83,23 +78,13 @@ mkdir -p "$NEWS_DIGEST_HOME/cache"
 ## 4. Ініціалізація
 
 Немає `$NEWS_DIGEST_HOME/config.yaml` → режим **init**: скіл не читає фіди й ставить усі питання
-одним блоком (перелік і формулювання питань — `SKILL.md` → Init; ключі — §5). Потім створює три
-файли з `assets/*.example.*` і пропонує перший прогін.
+одним блоком (перелік і формулювання питань — `SKILL.md` → Init; ключі — §5).
 
-**Легасі-профіль** (`~/.hermes/news-interests.md`, `~/.hermes/news-feedback.md`) при дефолтному
-каталозі: імпортуй його (`cp`), не заводь шаблон поверх; якщо є і шаблон, і легасі — `prep.py`
-попереджає, що шаблон перекриває справжній профіль.
-
-Вручну те саме:
-
-```bash
-export NEWS_DIGEST_HOME="$HOME/.hermes/news-digest"
-mkdir -p "$NEWS_DIGEST_HOME/cache"
-cp "$SKILL_DIR/assets/config.example.yaml"   "$NEWS_DIGEST_HOME/config.yaml"
-cp "$SKILL_DIR/assets/interests.example.md"  "$NEWS_DIGEST_HOME/interests.md"
-cp "$SKILL_DIR/assets/feedback.example.md"   "$NEWS_DIGEST_HOME/feedback.md"
-$EDITOR "$NEWS_DIGEST_HOME/config.yaml"
-```
+Лише на явний запит користувача init записує `config.yaml`, `interests.md`, `feedback.md` у його
+власний `$NEWS_DIGEST_HOME` за шаблонами `assets/*.example.*`, заповненими відповідями. Кожен файл
+створюється як новий (exclusive create); наявний файл **ніколи не перезаписується**: якщо файл уже є,
+init зупиняється й питає. Файли з інших каталогів скіл не читає й не копіює; старі розкладки не
+мігруються.
 
 Приклад — шаблон: у `interests.md` заміни ВЕСЬ вміст тем/пріоритетів/виключень (не лише `<…>`),
 у `feedback.md` — усі правила під `## Правила`.
@@ -122,4 +107,3 @@ python3 scripts/finish.py --help >/dev/null; echo $?
 ```
 
 Кожен прогін `news_sim_check.py` має завершитися `self-check: ok (cap …, ceiling …)` з переданими параметрами; `--report` — лише новий файл у системному temp каталозі.
-

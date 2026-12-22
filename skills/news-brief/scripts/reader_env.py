@@ -1,7 +1,7 @@
 """reader_env.py — every environment read of the skill scripts, in ONE place.
 
 Only the variables declared in `metadata.hermes.permissions.env` are read:
-NEWS_DIGEST_HOME, PATH, HOME, PYTHONPATH, PYTHONDONTWRITEBYTECODE, TMPDIR.
+NEWS_DIGEST_HOME, PATH, HOME, PYTHONPATH, PYTHONDONTWRITEBYTECODE, TMPDIR, TEMP, TMP.
 No helper enumerates or copies the whole process environment.
 """
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 
 ALLOWED_ENV = ("NEWS_DIGEST_HOME", "PATH", "HOME", "PYTHONPATH",
-               "PYTHONDONTWRITEBYTECODE", "TMPDIR")
+               "PYTHONDONTWRITEBYTECODE", "TMPDIR", "TEMP", "TMP")
 
 
 def env_home():

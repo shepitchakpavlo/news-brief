@@ -18,13 +18,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from news_config import (  # noqa: E402,F401
     ADAPTERS, ARBITERS, DEFAULT_HOME, DELIVERY_TARGETS, DEFAULTS, EXAMPLE, KNOWN_TOP,
-    LABEL_KEYS, LEGACY_DIR, LEGACY_FILES, LOAD_ERRORS, QUOTA_NAMES, _date_ok, _is_int,
+    LABEL_KEYS, LOAD_ERRORS, QUOTA_NAMES, _date_ok, _is_int,
     _labels_missing, _placeholder_fields, _quota_seed, deep_merge, defaults_from_example,
     home_dir, load_config, safe_stdio, sqlite_ro, valid_day, validate, validate_quotas,
 )
 from prep_input import build_payload, fetch_unread, print_config, write_input  # noqa: E402
-from prep_warn import (language_warnings, legacy_note, legacy_shadow_warnings,  # noqa: E402
-                       read_profile)
+from prep_warn import language_warnings, read_profile  # noqa: E402
 from prep_scan import reader_gate, scan_step  # noqa: E402
 from reader_bin import resolve_reader_bin  # noqa: E402
 
@@ -50,9 +49,6 @@ def main(argv=None) -> int:
               f"з assets/config.example.yaml (references/setup.md §4).\n"
               f"prep: нічого не прочитано, стан не змінено. Для тестів — --force-defaults",
               file=sys.stderr)
-        note = legacy_note(home)
-        if note:
-            print(note, file=sys.stderr)
         return 2
     cfg = load_config(home)
     if LOAD_ERRORS:
@@ -83,7 +79,6 @@ def main(argv=None) -> int:
     if gate:
         print(gate, file=sys.stderr)
         return 2
-    legacy = legacy_shadow_warnings(home)
     if args.print_config:
         print_config(cfg)
         return 0
@@ -120,10 +115,8 @@ def main(argv=None) -> int:
               f"(вхід збирається вручну: RSS/посилання)", file=sys.stderr)
     for k in [k for k in cfg if k.startswith("_")]:
         cfg.pop(k)                      # service keys never reach the payload
-    interests, i_note = read_profile(home / "interests.md",
-                                     f"{LEGACY_DIR}/news-interests.md" if legacy else "")
-    feedback, f_note = read_profile(home / "feedback.md",
-                                    f"{LEGACY_DIR}/news-feedback.md" if legacy else "")
+    interests, i_note = read_profile(home / "interests.md")
+    feedback, f_note = read_profile(home / "feedback.md")
     for _note in (i_note, f_note):
         if _note:
             print(f"prep: warning — профіль: {_note} — digest будується без нього "

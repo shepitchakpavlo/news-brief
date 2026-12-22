@@ -191,8 +191,8 @@
  [
   "P1_missing_cfg_rc3",
   "scripts/prep.py",
-  "        note = legacy_note(home)\n        if note:\n            print(note, file=sys.stderr)\n        return 2",
-  "        note = legacy_note(home)\n        if note:\n            print(note, file=sys.stderr)\n        return 3",
+  "        return 2\n    cfg = load_config(home)",
+  "        return 3\n    cfg = load_config(home)",
   "exit code 2->3"
  ],
  [
@@ -280,11 +280,11 @@
   "removed except branch"
  ],
  [
-  "PW1_legacy_no_hits_return_removed",
+  "PW1_read_profile_unreadable_note_removed",
   "scripts/prep_warn.py",
-  "    if not hits:\n        return \"\"",
-  "    if False:\n        return \"\"",
-  "removed early return"
+  "        return \"\", f\"{p} не читається ({type(e).__name__}: {e})\"",
+  "        return \"\", \"\"",
+  "removed error note"
  ],
  [
   "PW3_lang_endswith",
@@ -294,11 +294,11 @@
   "changed comparison"
  ],
  [
-  "PW4_shadow_and_to_or",
+  "PW4_read_profile_exists_inverted",
   "scripts/prep_warn.py",
-  "            if own.exists() and old.exists():",
-  "            if own.exists() or old.exists():",
-  "boolean comparison"
+  "    if not p.exists():",
+  "    if p.exists():",
+  "inverted condition"
  ],
  [
   "F1_selftest_fallthrough",

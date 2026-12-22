@@ -121,7 +121,7 @@ with tempfile.TemporaryDirectory() as _td:
     assert _r.returncode == 0, (_r.returncode, _r.stderr)
     assert "scan завершився з кодом 1".encode() in _r.stderr, _r.stderr
 
-# W01/W03/W04: legacy note isolated to default home; language warnings fire
+# W01/W03/W04: no legacy note even when older files sit outside the data dir; language warnings fire
 with tempfile.TemporaryDirectory() as _td:
     _fake = os.path.join(_td, "fakehome")
     os.makedirs(os.path.join(_fake, ".hermes"))
@@ -176,3 +176,14 @@ with tempfile.TemporaryDirectory() as _td:
     _d = _jout(_r.stdout)
     assert _d["_resolved"]["adapter_explicit"] is True, _d["_resolved"]
     assert "не задано".encode() not in _r.stderr, _r.stderr
+
+# I07/I08: build_payload uses the passed interests/feedback arguments, not a re-read of home files
+with tempfile.TemporaryDirectory() as _td:
+    _pp = Path(_td)
+    (_pp / "interests.md").write_text("- з файлу\n", encoding="utf-8")
+    (_pp / "feedback.md").write_text("- з файлу\n", encoding="utf-8")
+    _pl = prep_input.build_payload({"version": 1}, _pp, [], interests="- з аргументу\n",
+                                   feedback="- з аргументу\n")
+    assert _pl["interests"] == "- з аргументу\n" and _pl["feedback"] == "- з аргументу\n", _pl
+    _pl2 = prep_input.build_payload({"version": 1}, _pp, [])
+    assert _pl2["interests"] == "- з файлу\n" and _pl2["feedback"] == "- з файлу\n", _pl2
